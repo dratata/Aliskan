@@ -213,6 +213,8 @@ export function History() {
               "stress",
               "energy",
               "quality",
+              "kcal",
+              "protein",
               "stressBefore",
               "stressAfter",
               "hunger",
@@ -230,6 +232,8 @@ export function History() {
                         stress: "Stres",
                         energy: "Enerji",
                         quality: "Uyku kalitesi",
+                        kcal: "Tahmini enerji (kcal)",
+                        protein: "Tahmini protein (g)",
                         stressBefore: "Önceki stres",
                         stressAfter: "Sonraki stres",
                         hunger: "Açlık",
@@ -241,7 +245,7 @@ export function History() {
                   <input
                     type="number"
                     min="0"
-                    max={k === "quality" ? 5 : 10}
+                    max={k === "kcal" ? 10000 : k === "protein" ? 500 : k === "quality" ? 5 : 10}
                     value={Number(editing.data[k])}
                     onChange={(e) => editData(k, Number(e.target.value))}
                   />
@@ -279,6 +283,8 @@ export function History() {
                 </strong>
                 <small>
                   {e.date} · {formatTime(e.at)}
+                  {e.type === "meal" && typeof (e.data.kcal ?? e.data.energy) === "number"
+                    ? ` · ${e.data.kcal ?? e.data.energy} kcal` : ""}
                   {e.data.topic ? ` · ${String(e.data.topic)}` : ""}
                 </small>
               </div>
@@ -286,7 +292,12 @@ export function History() {
                 className="icon-button"
                 aria-label={`${entryTitle(e)} kaydını düzenle`}
                 onClick={() => {
-                  setEditing({ ...e, data: { ...e.data } });
+                  const data = { ...e.data };
+                  if (e.type === "meal" && typeof data.energy === "number") {
+                    data.kcal ??= data.energy;
+                    delete data.energy;
+                  }
+                  setEditing({ ...e, data });
                   setTime(formatTime(e.at));
                 }}
               >

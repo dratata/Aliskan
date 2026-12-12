@@ -52,7 +52,7 @@ test("nefes puanları boşsa otomatik değer yazılmaz", async ({page}) => {
   await page.getByRole("button", { name: /Küçük bir adımla başlayalım/ }).click();
   await page.getByRole("button", { name: "Küçük bir adımla başla", exact:true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Süre", {exact:true})).toHaveValue("1");
+  await expect(dialog.getByRole("combobox", {name:"Nefes süresi",exact:true})).toHaveValue("1");
   await dialog.getByRole("button", {name:"Başlat", exact:true}).click();
   await dialog.getByRole("button", {name:"Duraklat", exact:true}).waitFor();
   await page.clock.fastForward(60100);
@@ -72,4 +72,22 @@ test("nefes puanları boşsa otomatik değer yazılmaz", async ({page}) => {
   });
   expect(data).not.toHaveProperty("stressBefore");
   expect(data).not.toHaveProperty("stressAfter");
+});
+
+test("öğün enerjisi kcal olarak saklanır ve düzenlenir", async ({page}) => {
+  await page.goto("/");
+  await page.getByRole("button", {name:/Küçük bir adımla başlayalım/}).click();
+  await page.locator(".task-row").getByRole("heading", { name: "Akşam farkındalığı" }).click();
+  await page.getByLabel("Ne yedin?").fill("Çorba, yoğurt ve sebze");
+  await page.getByText("İsteğe bağlı tahmini protein / enerji").click();
+  await page.getByLabel("Tahmini enerji (kcal)").fill("500");
+  await page.getByRole("button", {name: "Öğünü kaydet"}).click();
+  await expect(page.getByText(/500 kcal/)).toBeVisible();
+  await page.reload();
+  await page.getByRole("navigation", {name:"Ana navigasyon"}).getByRole("button", {name:"Profil"}).click();
+  await page.getByRole("button", {name:"Kayıtlarımı aç"}).click();
+  await page.getByRole("button", {name:"Öğün kaydını düzenle"}).click();
+  await page.getByLabel("Tahmini enerji (kcal)").fill("475");
+  await page.getByRole("button", {name:"Kaydı güncelle"}).click();
+  await expect(page.getByText(/475 kcal/)).toBeVisible();
 });

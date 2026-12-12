@@ -117,6 +117,10 @@ export const eventSchema = z
           path: ["data"],
         });
     }
+    if (e.type === "meal" && e.data.kcal !== undefined &&
+        (typeof e.data.kcal !== "number" || e.data.kcal < 0 || e.data.kcal > 10000)) {
+      ctx.addIssue({code: "custom", message: "Tahmini enerji 0–10.000 kcal arasında olmalı", path: ["data", "kcal"]});
+    }
     for (const k of [
       "effort",
       "urge",

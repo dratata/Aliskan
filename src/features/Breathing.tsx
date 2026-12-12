@@ -34,8 +34,9 @@ export function Breathing({ sessionId, initialMinutes }: { sessionId?: string; i
           <p>Nefes tutmadan, rahat ve doğal bir ritim.</p>
         </div>
       </div>
-      <Field label="Süre">
+      <Field label="Nefes süresi">
         <select
+          aria-label="Nefes süresi"
           disabled={!!timer}
           value={timer ? timer.total / 60 : minutes}
           onChange={(e) => setMinutes(Number(e.target.value))}

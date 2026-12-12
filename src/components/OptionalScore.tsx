@@ -7,7 +7,7 @@ export function OptionalScore({ label, value, onChange }: {
 }) {
   return (
     <Field label={label}>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
+      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">Değerlendirmedim</option>
         {Array.from({ length: 11 }, (_, n) => (
           <option key={n} value={n}>{n} / 10</option>
