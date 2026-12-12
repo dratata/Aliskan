@@ -9,15 +9,16 @@ import { Wind } from "lucide-react";
 import { useStore } from "../app/Store";
 import { Timer } from "../components/Timer";
 import { Field, Card } from "../components/UI";
-export function Breathing({ sessionId }: { sessionId?: string }) {
+export function Breathing({ sessionId, initialMinutes }: { sessionId?: string; initialMinutes?: number }) {
   const { state, addEvent } = useStore(),
-    [minutes, setMinutes] = useState(3),
+    [minutes, setMinutes] = useState(initialMinutes ?? 3),
     [before, setBefore] = useState(""),
     [after, setAfter] = useState(""),
     [voice, setVoice] = useState(false),
     [vibrate, setVibrate] = useState(false);
-  const timer = findTimer(state, "breathing", undefined, "", sessionId)
+  const existing = findTimer(state, "breathing", undefined, "", sessionId)
     ?? findTimer(state, "breathing", undefined);
+  const timer = initialMinutes && existing?.saved ? null : existing;
   return (
     <div className="stack">
       <GuideCoach module="breathing" />
@@ -48,6 +49,7 @@ export function Breathing({ sessionId }: { sessionId?: string }) {
       {!timer?.saved && <OptionalScore label="Başlamadan önce stres" value={before} onChange={setBefore} />}
       <BreathCues enabled={voice} vibrate={vibrate} />
       <Timer
+        freshSession={!!initialMinutes}
         sessionId={sessionId}
         kind="breathing"
         minutes={minutes}

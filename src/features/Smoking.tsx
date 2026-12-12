@@ -150,8 +150,8 @@ export function Smoking({
             kind="delay"
             minutes={5}
             habitId="smoking"
-            onComplete={async (t) =>
-              !!(await addEvent(
+            onComplete={async (t) => {
+              const id = await addEvent(
                 "mood",
                 (t.total - t.remaining) / 60,
                 { kind: "smoking-delay", minutes: (t.total - t.remaining) / 60,
@@ -160,8 +160,10 @@ export function Smoking({
                 t.date,
                 "manual",
                 t.id,
-              ))
-            }
+              );
+              if (id) { setUrge(""); setTrigger(""); }
+              return !!id;
+            }}
           />
         </Card>
       )}

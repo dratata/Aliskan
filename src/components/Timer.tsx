@@ -22,6 +22,7 @@ export function Timer({
   breathing = false,
   onStart,
   sessionId,
+  freshSession = false,
 }: {
   kind: TimerState["kind"];
   minutes: number;
@@ -32,6 +33,7 @@ export function Timer({
   breathing?: boolean;
   onStart?: () => void;
   sessionId?: string;
+  freshSession?: boolean;
 }) {
   const { state, update } = useStore(),
     [now, setNow] = useState(Date.now()),
@@ -39,9 +41,12 @@ export function Timer({
     saving = useRef(false),
     acting = useRef(false),
     [selectedId, setSelectedId] = useState(sessionId);
-  const timer =
+  const existing =
     findTimer(state, kind, habitId, context, selectedId) ??
     findTimer(state, kind, habitId, context);
+  // A shortcut can bypass the old success screen, never a paused session.
+  const previousSavedId = useRef(freshSession && existing?.saved ? existing.id : null);
+  const timer = existing?.saved && existing.id === previousSavedId.current ? null : existing;
   const remaining = timer
     ? timer.running && timer.deadline
       ? remainingSeconds(timer.deadline, now)

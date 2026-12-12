@@ -20,7 +20,7 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
     h = state.habits.find((h) => h.id === habitId)!,
     [step, setStep] = useState(state.guideProgress[habitId] ?? 0),
     [effort, setEffort] = useState(""),
-    [pain, setPain] = useState(false),
+    [pain, setPain] = useState(""),
     [saved, setSaved] = useState(false),
     [alternative, setAlternative] = useState(false),
     [done, setDone] = useState(
@@ -52,7 +52,8 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
       {
         habitId,
         ...(effort !== "" ? { effort: Number(effort) } : {}),
-        pain,
+        ...(pain !== "" ? { pain: pain === "yes" } : {}),
+        assessed: pain !== "" && effort !== "",
         durationBasis: "session",
         movements: program.slice(0, step).map((e) => e.id),
       },
@@ -157,7 +158,7 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
         <p>
           {Math.round(Number(actualDuration) * 10) / 10} dakika hareket
           kaydedildi.{" "}
-          {pain
+          {pain === "yes"
             ? "Ağrı yaşadığın için yükü artırmayacağız. Ağrıyı tetikleyen hareketi bırakıp değerlendirme yapabilirsin."
             : "Yarın yine küçük, ulaşılabilir bir adımla devam edebilirsin."}
         </p>
@@ -166,7 +167,7 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
           onClick={() => {
             sessionId.current = crypto.randomUUID();
             setEffort("");
-            setPain(false);
+            setPain("");
             setSaved(false);
             setDone(false);
             setStep(0);
@@ -330,14 +331,13 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
           </p>
           <OptionalScore label="Algılanan zorlanma" value={effort} onChange={setEffort} />
           <p className="help">Zorlanma puanı vermezsen bu kayda göre süre artışı önermeyiz.</p>
-          <label className="check-label">
-            <input
-              type="checkbox"
-              checked={pain}
-              onChange={(e) => setPain(e.target.checked)}
-            />{" "}
-            Hareket sırasında ağrı oldu
-          </label>
+          <Field label="Hareket sırasında ağrı">
+            <select value={pain} onChange={e => setPain(e.target.value)}>
+              <option value="">Değerlendirmedim</option>
+              <option value="no">Ağrı olmadı</option>
+              <option value="yes">Ağrı oldu</option>
+            </select>
+          </Field>
           <Button
             disabled={
               busy ||

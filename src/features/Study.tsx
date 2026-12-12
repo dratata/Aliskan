@@ -17,9 +17,11 @@ import { dailyTasks, completeTask } from "../domain/tasks";
 export function Study({
   sessionId,
   initialBreak = false,
+  initialMinutes = 0,
 }: {
   sessionId?: string;
   initialBreak?: boolean;
+  initialMinutes?: number;
 }) {
   const { state, addEvent, update } = useStore(),
     studyTimer = findTimer(state, "study", "study", ""),
@@ -34,7 +36,7 @@ export function Study({
         ? studyTimer.topic
         : (studyTopics(state.events)[0]?.name ?? ""),
     ),
-    [duration, setDuration] = useState(0),
+    [duration, setDuration] = useState(initialMinutes),
     [breakMode, setBreakMode] = useState(initialBreak),
     [focus, setFocus] = useState(false),
     [topicsOpen, setTopicsOpen] = useState(false),
@@ -127,6 +129,7 @@ export function Study({
                 <div className="duration-row">
                   <Button
                     variant="secondary"
+                    disabled={!!studyTimer && !studyTimer.saved}
                     onClick={() => {
                       setDuration(2);
                       void update((s) =>
@@ -189,6 +192,7 @@ export function Study({
       )}
       <Timer
         key={breakMode ? "break" : "study"}
+        freshSession={!breakMode && !!initialMinutes}
         sessionId={breakMode === initialBreak ? sessionId : undefined}
         onStart={() => setFocus(true)}
         kind={breakMode ? "routine" : "study"}

@@ -6,15 +6,15 @@ import {
   Plus,
   Sparkles,
   Clock,
-  CalendarDays,
+  Moon, Droplets, Wind,
 } from "lucide-react";
 import { useState } from "react";
 import { useLocalDay, useLocalClock } from "../platform/day";
 import { useStore } from "../app/Store";
-import { dailyTasks, completeTask, nextTask } from "../domain/tasks";
+import { dailyTasks, completeTask } from "../domain/tasks";
 import { dateLabel, localDate } from "../domain/dates";
 import { proposeAdaptation } from "../domain/adaptation";
-import type { HabitId, Task } from "../domain/types";
+import type { Task } from "../domain/types";
 import {
   Card,
   HabitIcon,
@@ -24,9 +24,9 @@ import {
   Field,
   Empty,
 } from "../components/UI";
-import { Plant } from "../components/Illustration";
+import { DailyCoach } from "./DailyCoach";
+import "./daily.css";
 import { BackupReminder } from "./BackupReminder";
-import { timerRoute } from "../domain/timers";
 import type { OpenModule } from "../app/navigation";
 export function Today({ open }: { open: OpenModule }) {
   const { state, update, addEvent } = useStore(),
@@ -41,33 +41,19 @@ export function Today({ open }: { open: OpenModule }) {
     tasks = dailyTasks(state, today),
     done = tasks.filter((t) => t.status === "done").length,
     progress = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
-  const study = state.events
-      .filter((e) => e.date === today && e.type === "study")
-      .reduce((a, e) => a + e.value, 0),
-    water = state.events
+  const water = state.events
       .filter((e) => e.date === today && e.type === "water")
       .reduce((a, e) => a + e.value, 0),
-    smoke = state.events
-      .filter((e) => e.date === today && e.type === "smoking")
-      .reduce((a, e) => a + e.value, 0);
-  const active = state.timer && !state.timer.saved ? state.timer : null,
-    activeRoute = active ? timerRoute(active) : null;
-  const resumeActive = () => {
-    if (active && activeRoute)
-      open(activeRoute.id, activeRoute.habit, {
-        timerId: active.id,
-        mode: activeRoute.mode,
-      });
-  };
+    smokeRecords = state.events.filter(e => e.date === today && e.type === "smoking" && e.data.kind !== "goal"),
+    smoke = smokeRecords.reduce((a, e) => a + e.value, 0);
   const proposals = proposeAdaptation(state),
-    next = nextTask(tasks, clock),
     visibleTasks =
       view === "all"
         ? tasks
         : tasks.filter((t) => t.status === "pending" || t.status === "snoozed");
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading today-heading">
         <div>
           <span className="eyebrow">
             {dateLabel(today).toLocaleUpperCase("tr-TR")}
@@ -78,131 +64,89 @@ export function Today({ open }: { open: OpenModule }) {
               : "Bugün, kendin için."}
             <span className="heading-dot">✦</span>
           </h1>
-          <p>Mükemmel olmak zorunda değilsin. Bir adım yeter.</p>
         </div>
         <button
           className="icon-button heading-calendar"
           onClick={() => open("sleep")}
           aria-label="Uyku ve günlük kayıt"
         >
-          <CalendarDays size={21} />
+          <Moon size={20} />
         </button>
       </div>
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="hero-tag">
-            <Sparkles size={14} /> KÜÇÜK ADIMLAR, İYİ GÜNLER
-          </span>
-          <h2>
-            {done === 0 ? (
-              <>
-                Bugün biraz
-                <br />
-                kendine yaklaş.
-              </>
-            ) : done === tasks.length ? (
-              <>
-                Küçük adımların
-                <br />
-                bir güne dönüştü.
-              </>
-            ) : (
-              <>
-                Bir adım attın.
-                <br />
-                Gerisi kendi hızında.
-              </>
-            )}
-          </h2>
-          <p>
-            {done === 0
-              ? "Başlamak için büyük bir enerjiye ihtiyacın yok. Yalnızca birkaç dakika."
-              : `${done} alışkanlığına zaman ayırdın. Yaptığın her şey ilerlemenin bir parçası.`}
-          </p>
-          <button
-            onClick={() => {
-              if (activeRoute) {
-                resumeActive();
-                return;
+      <DailyCoach key={today} state={state} tasks={tasks} clock={clock} today={today} open={open} />
+      <div className="quick-grid day-shortcuts" aria-label="Hızlı kayıt">
+        {tasks.some(t => t.habitId === "water") && <button
+          disabled={waterBusy}
+          aria-busy={waterBusy}
+          onClick={async () => {
+            setWaterBusy(true);
+            try {
+              const id = await addEvent("water", 250);
+              if (id) {
+                await update((s) => {
+                  const task = dailyTasks(s, localDate()).find(
+                    (t) => t.habitId === "water",
+                  );
+                  return task && task.status !== "done"
+                    ? completeTask(s, task, "done", undefined, true)
+                    : s;
+                });
+                setWaterId(id);
+                setQuickMessage("250 ml su eklendi.");
               }
-              const task = next;
-              if (task) open(task.habitId, task.habitId);
-              else open("breathing");
-            }}
-          >
-            {activeRoute ? "Oturumuna dön" : "Küçük bir adımla başla"}{" "}
-            <ArrowUpRight size={17} />
-          </button>
-        </div>
-        <Plant />
-      </section>
-      <div className="daily-progress">
-        <div
-          className="progress-ring"
-          style={{ "--angle": `${progress * 3.6}deg` } as React.CSSProperties}
+            } finally {
+              setWaterBusy(false);
+            }
+          }}
         >
-          <span>
-            {progress}
-            <small>%</small>
+          <span className="quick-icon blue"><Droplets size={20} /></span>
+          <strong>{waterBusy ? "Kaydediliyor…" : "Su ekle"}</strong>
+          <small>
+            {water} / {state.settings.waterGoal} ml
+          </small>
+          <Plus size={16} />
+        </button>}
+        {tasks.some(t => t.habitId === "smoking") && <button onClick={() => open("smoking", "smoking")}>
+          <span className="quick-icon lavender"><Wind size={20} /></span>
+          <strong>Sigara kaydı</strong>
+          <small>{smokeRecords.length ? `Bugün ${smoke} adet` : "Kayıt yok"}</small>
+          <Plus size={16} />
+        </button>}
+        <button onClick={() => open("voice")}>
+          <span className="quick-icon sage">
+            <Mic size={21} />
           </span>
-        </div>
-        <div>
-          <h3>Her küçük adım sayılır</h3>
-          <p>
-            <strong>{done}</strong> / {tasks.length} günlük adım tamamlandı
-          </p>
-        </div>
-        <span className="progress-decoration">✦</span>
+          <strong>Konuş veya yaz</strong>
+          <small>Hızlı kayıt</small>
+          <ChevronRight size={16} />
+        </button>
       </div>
-      {activeRoute && active && (
-        <section className="card next-step" aria-label="Kaldığın oturum">
-          <span className="icon-box sage">
-            <Clock size={21} />
-          </span>
-          <div>
-            <span className="eyebrow">KALDIĞIN YERDEN</span>
-            <strong className="next-title">
-              {activeRoute.mode === "break"
-                ? "Çalışma molası"
-                : active.topic || "Başladığın oturum"}
-            </strong>
-            <p>
-              {active.running
-                ? "Oturum devam ediyor"
-                : "Duraklatılmış süre korunuyor"}
-            </p>
-          </div>
-          <button
-            className="icon-button"
-            aria-label="Oturuma dön"
-            onClick={resumeActive}
-          >
-            <ArrowUpRight size={21} />
-          </button>
-        </section>
-      )}
-      {next && !activeRoute && (
-        <section className="card next-step" aria-label="Sıradaki küçük adım">
-          <HabitIcon id={next.habitId} />
-          <div>
-            <span className="eyebrow">SIRADAKİ KÜÇÜK ADIM</span>
-            <strong className="next-title">{next.title}</strong>
-            <p>
-              {next.time} · {next.target} {next.unit}
-            </p>
-          </div>
-          <button
-            className="icon-button"
-            aria-label="Sıradaki adımı aç"
-            onClick={() => open(next.habitId, next.habitId)}
-          >
-            <ArrowUpRight size={21} />
-          </button>
-        </section>
+      {quickMessage && (
+        <div className="quick-feedback" role="status">
+          <span>{quickMessage}</span>
+          {waterId && (
+            <button
+              className="text-button"
+              onClick={async () => {
+                if (
+                  await update((s) => ({
+                    ...s,
+                    events: s.events.filter((e) => e.id !== waterId),
+                  }))
+                ) {
+                  setWaterId(null);
+                  setQuickMessage("Su kaydı geri alındı.");
+                }
+              }}
+            >
+              Geri al
+            </button>
+          )}
+        </div>
       )}
       <SectionTitle
         title="Bugünün akışı"
-        sub="Birer birer, kendi ritminde."
+        sub={tasks.length ? `${done} / ${tasks.length} günlük adım tamamlandı` : "Bugün planın boş."}
         action={
           <span className="pill">
             {
@@ -214,6 +158,10 @@ export function Today({ open }: { open: OpenModule }) {
           </span>
         }
       />
+      {tasks.length > 0 && <div className="day-bar" role="progressbar" aria-label="Bugünkü ilerleme"
+        aria-valuenow={progress} aria-valuetext={`Yüzde ${progress}`}>
+        <i style={{width: progress + "%"}} />
+      </div>}
       <div className="segmented task-filter" aria-label="Günlük plan görünümü">
         <button
           aria-pressed={view === "remaining"}
@@ -256,7 +204,7 @@ export function Today({ open }: { open: OpenModule }) {
                       {task.status === "done"
                         ? "Bugün kendine bu zamanı ayırdın"
                         : task.status === "skipped"
-                          ? "Bugün olmadı; yarın yeniden deneyebilirsin"
+                          ? "Bugünlük atladın"
                           : `${task.target} ${task.unit} · ${task.habitId === "study" ? "Sadece başlamak yeter" : task.habitId === "family" ? "Ekransız, birlikte bir an" : "Küçük ve ulaşılabilir"}`}
                     </p>
                   </div>
@@ -288,96 +236,7 @@ export function Today({ open }: { open: OpenModule }) {
           ))
         )}
       </div>
-      <SectionTitle
-        title="Gününe bir not düş"
-        sub="Küçük kayıtlar, büyük resmi görmeni sağlar."
-      />
-      <div className="quick-grid">
-        <button
-          disabled={waterBusy}
-          aria-busy={waterBusy}
-          onClick={async () => {
-            setWaterBusy(true);
-            try {
-              const id = await addEvent("water", 250);
-              if (id) {
-                await update((s) => {
-                  const task = dailyTasks(s, localDate()).find(
-                    (t) => t.habitId === "water",
-                  );
-                  return task
-                    ? completeTask(s, task, "done", undefined, true)
-                    : s;
-                });
-                setWaterId(id);
-                setQuickMessage("250 ml su eklendi.");
-              }
-            } finally {
-              setWaterBusy(false);
-            }
-          }}
-        >
-          <span className="quick-icon blue">💧</span>
-          <strong>{waterBusy ? "Kaydediliyor…" : "Su ekle"}</strong>
-          <small>
-            {water} / {state.settings.waterGoal} ml
-          </small>
-          <Plus size={16} />
-        </button>
-        <button onClick={() => open("smoking", "smoking")}>
-          <span className="quick-icon lavender">↘</span>
-          <strong>Sigara kaydı</strong>
-          <small>Bugün {smoke} adet</small>
-          <Plus size={16} />
-        </button>
-        <button onClick={() => open("voice")}>
-          <span className="quick-icon sage">
-            <Mic size={21} />
-          </span>
-          <strong>Konuş veya yaz</strong>
-          <small>Gününü kolayca kaydet</small>
-          <ChevronRight size={16} />
-        </button>
-      </div>
-      {quickMessage && (
-        <div className="quick-feedback" role="status">
-          <span>{quickMessage}</span>
-          {waterId && (
-            <button
-              className="text-button"
-              onClick={async () => {
-                if (
-                  await update((s) => ({
-                    ...s,
-                    events: s.events.filter((e) => e.id !== waterId),
-                  }))
-                ) {
-                  setWaterId(null);
-                  setQuickMessage("Su kaydı geri alındı.");
-                }
-              }}
-            >
-              Geri al
-            </button>
-          )}
-        </div>
-      )}
       <BackupReminder />
-      <Card className="coach-note">
-        <span className="coach-star">✧</span>
-        <div>
-          <span className="eyebrow">SANA KÜÇÜK BİR HATIRLATMA</span>
-          <p>
-            {study > 0
-              ? `Bugün ${Math.round(study)} dakika çalıştın. Zaman ayırmayı başardın; hedefin tamamı olmasa da bu süre değerli.`
-              : state.habits.find((h) => h.id === "study")?.active
-                ? `Bugün yalnızca ${state.habits.find((h) => h.id === "study")?.target ?? 10} dakika ile başlayabilirsin. Başlamanın zor geldiği günler için 2 dakika deneme seçeneği de var.`
-                : next
-                  ? `${next.title} için ${next.target} ${next.unit} ayırabilirsin. Bugün zor geliyorsa planını küçültmek de bir seçenektir.`
-                  : "Bugün kendine alan açabilirsin. İstersen kısa bir nefes molasıyla devam et."}
-          </p>
-        </div>
-      </Card>
       {proposals.map((p) => (
         <Card className="proposal" key={p.id}>
           <Sparkles size={20} />
@@ -416,7 +275,7 @@ export function Today({ open }: { open: OpenModule }) {
           </div>
         </Card>
       ))}
-      {selected && (
+      {selected && selected.date === today && (
         <Modal title={selected.title} onClose={() => setSelected(null)}>
           <p className="lead">Bugün nasıl ilerlemek istersin?</p>
           <div className="stack">
@@ -465,6 +324,7 @@ export function Today({ open }: { open: OpenModule }) {
             </Field>
             <Button
               variant="secondary"
+              disabled={!time || time <= clock}
               onClick={async () => {
                 if (
                   await update((s) =>
@@ -476,6 +336,7 @@ export function Today({ open }: { open: OpenModule }) {
             >
               <Clock size={17} /> Ertele
             </Button>
+            {(!time || time <= clock) && <p className="help">Bugün için şu andan daha ileri bir saat seç.</p>}
             <Button
               variant="ghost"
               onClick={async () => {

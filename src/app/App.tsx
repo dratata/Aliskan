@@ -253,13 +253,14 @@ function Shell() {
               <Study
                 sessionId={module.timerId}
                 initialBreak={module.mode === "break"}
+                initialMinutes={module.minutes}
               />
             ) : module.id.startsWith("exercise") ? (
               <Exercise habitId={module.habit ?? (module.id as HabitId)} />
             ) : module.id === "smoking" ? (
               <Smoking open={open} sessionId={module.timerId} />
             ) : module.id === "breathing" ? (
-              <Breathing sessionId={module.timerId} />
+              <Breathing sessionId={module.timerId} initialMinutes={module.minutes} />
             ) : module.id === "night" || module.id === "morning" ? (
               <Routine morning={module.id === "morning"} open={open} />
             ) : module.id === "nutrition" || module.id === "water" ? (

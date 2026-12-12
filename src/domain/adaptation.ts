@@ -11,6 +11,7 @@ export function proposeAdaptation(state: AppState): Proposal[] {
   let raised = state.acceptedProposals.some(id => id.startsWith(today + ":"));
   for (const h of planned) {
     if (!["study", "exerciseLunch", "exerciseEvening"].includes(h.id)) continue;
+    if (state.acceptedProposals.some(id => id.startsWith(today + ":" + h.id + ":"))) continue;
     const study = h.id === "study";
     const records = state.events.filter(e => e.date === previous &&
       (study ? e.type === "study" : e.type === "exercise" && e.data.habitId === h.id));
@@ -18,7 +19,7 @@ export function proposeAdaptation(state: AppState): Proposal[] {
     const pain = !study && records.some(e => e.data.pain === true);
     const strenuous = !study && records.some(e => Number(e.data.effort) >= 8);
     const tolerated = study || records.every(e => typeof e.data.effort === "number"
-      && e.data.effort <= 5 && e.data.pain === false);
+      && e.data.effort <= 5 && e.data.assessed === true && e.data.pain === false);
     const skipped = (date: string) => state.taskStates.some(t =>
       t.habitId === h.id && t.status === "skipped" && t.date === date);
     let target = h.target, reason = "";
