@@ -1,3 +1,4 @@
+import { OptionalScore } from "../components/OptionalScore";
 import { GuidePlayer } from "../components/GuidePlayer";
 import { VideoCard } from "../components/VideoCard";
 import { GuideCoach } from "../components/GuideCoach";
@@ -26,8 +27,8 @@ export function Smoking({
   sessionId?: string;
 }) {
   const { state, addEvent, update, removeEvent } = useStore(),
-    [urge, setUrge] = useState(5),
-    [trigger, setTrigger] = useState("Alışkanlık"),
+    [urge, setUrge] = useState(""),
+    [trigger, setTrigger] = useState(""),
     [delay, setDelay] = useState(!!sessionId),
     [editing, setEditing] = useState<HabitEvent | null>(null),
     [date, setDate] = useState(localDate()),
@@ -50,7 +51,14 @@ export function Smoking({
       ? Math.max(0, (Date.now() - new Date(last.at).getTime()) / 3600000)
       : null;
   const log = async () => {
-    if (await addEvent("smoking", 1, { urge, trigger })) {
+    if (await addEvent("smoking", 1, {
+      ...(urge !== "" ? { urge: Number(urge) } : {}),
+      ...(trigger ? { trigger } : {}),
+    })) {
+      setUrge("");
+      setTrigger("");
+      setDate(localDate());
+      setEditing(null);
       setMessage(
         "Saat bilgisiyle kaydedildi. Bir sonraki isteği nasıl yöneteceğine odaklanabilirsin.",
       );
@@ -64,7 +72,7 @@ export function Smoking({
         <div>
           <span className="eyebrow">BUGÜNKÜ KAYDIN</span>
           <h2>
-            {total} <small>sigara</small>
+            {state.events.some(e => e.type === "smoking" && e.date === localDate() && e.data.kind !== "goal") ? total : "—"} <small>sigara</small>
           </h2>
           <p>
             {hours === null
@@ -76,17 +84,10 @@ export function Smoking({
           <Cigarette />
         </span>
       </Card>
-      <Field label={`Şu an sigara isteğin: ${urge} / 10`}>
-        <input
-          type="range"
-          min="0"
-          max="10"
-          value={urge}
-          onChange={(e) => setUrge(Number(e.target.value))}
-        />
-      </Field>
+      <OptionalScore label="Şu an sigara isteğin" value={urge} onChange={setUrge} />
       <Field label="Tetikleyici">
         <select value={trigger} onChange={(e) => setTrigger(e.target.value)}>
+          <option value="">Belirtmedim</option>
           {[
             "Alışkanlık",
             "Stres",
@@ -152,8 +153,10 @@ export function Smoking({
             onComplete={async (t) =>
               !!(await addEvent(
                 "mood",
-                urge,
-                { kind: "smoking-delay", trigger },
+                (t.total - t.remaining) / 60,
+                { kind: "smoking-delay", minutes: (t.total - t.remaining) / 60,
+                  ...(urge !== "" ? { urge: Number(urge) } : {}),
+                  ...(trigger ? { trigger } : {}) },
                 t.date,
                 "manual",
                 t.id,
@@ -321,7 +324,7 @@ export function Smoking({
         {Array.from({ length: 7 }, (_, i) => shiftDate(localDate(), i - 6)).map(
           (d) => {
             const es = state.events.filter(
-                (e) => e.type === "smoking" && e.date === d && e.value > 0,
+                (e) => e.type === "smoking" && e.date === d && e.data.kind !== "goal",
               ),
               n = es.reduce((a, e) => a + e.value, 0);
             return (

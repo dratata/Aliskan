@@ -1,3 +1,5 @@
+import { OptionalScore } from "../components/OptionalScore";
+import { findTimer } from "../domain/timers";
 import { GuidePlayer } from "../components/GuidePlayer";
 import { VideoCard } from "../components/VideoCard";
 import { GuideCoach } from "../components/GuideCoach";
@@ -10,11 +12,12 @@ import { Field, Card } from "../components/UI";
 export function Breathing({ sessionId }: { sessionId?: string }) {
   const { state, addEvent } = useStore(),
     [minutes, setMinutes] = useState(3),
-    [before, setBefore] = useState(5),
-    [after, setAfter] = useState(3),
+    [before, setBefore] = useState(""),
+    [after, setAfter] = useState(""),
     [voice, setVoice] = useState(false),
     [vibrate, setVibrate] = useState(false);
-  const running = state.timer?.kind === "breathing" && state.timer.running;
+  const timer = findTimer(state, "breathing", undefined, "", sessionId)
+    ?? findTimer(state, "breathing", undefined);
   return (
     <div className="stack">
       <GuideCoach module="breathing" />
@@ -31,8 +34,8 @@ export function Breathing({ sessionId }: { sessionId?: string }) {
       </div>
       <Field label="Süre">
         <select
-          disabled={!!running}
-          value={minutes}
+          disabled={!!timer}
+          value={timer ? timer.total / 60 : minutes}
           onChange={(e) => setMinutes(Number(e.target.value))}
         >
           {[1, 3, 5].map((v) => (
@@ -42,41 +45,26 @@ export function Breathing({ sessionId }: { sessionId?: string }) {
           ))}
         </select>
       </Field>
-      <Field label={`Başlamadan önce stres: ${before} / 10`}>
-        <input
-          type="range"
-          min="0"
-          max="10"
-          value={before}
-          onChange={(e) => setBefore(Number(e.target.value))}
-        />
-      </Field>
+      {!timer?.saved && <OptionalScore label="Başlamadan önce stres" value={before} onChange={setBefore} />}
       <BreathCues enabled={voice} vibrate={vibrate} />
       <Timer
         sessionId={sessionId}
         kind="breathing"
         minutes={minutes}
         breathing
-        onComplete={async (t) =>
-          !!(await addEvent(
-            "breathing",
-            (t.total - t.remaining) / 60,
-            { stressBefore: before, stressAfter: after },
-            t.date,
-            "manual",
-            t.id,
-          ))
-        }
+        onComplete={async (t) => {
+          const id = await addEvent("breathing", (t.total - t.remaining) / 60, {
+            ...(before !== "" ? { stressBefore: Number(before) } : {}),
+            ...(after !== "" ? { stressAfter: Number(after) } : {}),
+          }, t.date, "manual", t.id);
+          if (id) {
+            setBefore("");
+            setAfter("");
+          }
+          return !!id;
+        }}
       />
-      <Field label={`Şimdi stresin: ${after} / 10`}>
-        <input
-          type="range"
-          min="0"
-          max="10"
-          value={after}
-          onChange={(e) => setAfter(Number(e.target.value))}
-        />
-      </Field>
+      {!timer?.saved && <OptionalScore label="Şimdi stresin" value={after} onChange={setAfter} />}
       <label className="check-label">
         <input
           type="checkbox"

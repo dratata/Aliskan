@@ -1,3 +1,4 @@
+import { OptionalScore } from "../components/OptionalScore";
 import { GuidePlayer } from "../components/GuidePlayer";
 import { VideoCard } from "../components/VideoCard";
 import { GuideCoach } from "../components/GuideCoach";
@@ -18,7 +19,7 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
   const { state, addEvent, update } = useStore(),
     h = state.habits.find((h) => h.id === habitId)!,
     [step, setStep] = useState(state.guideProgress[habitId] ?? 0),
-    [effort, setEffort] = useState(3),
+    [effort, setEffort] = useState(""),
     [pain, setPain] = useState(false),
     [saved, setSaved] = useState(false),
     [alternative, setAlternative] = useState(false),
@@ -50,10 +51,10 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
       minutes,
       {
         habitId,
-        effort,
+        ...(effort !== "" ? { effort: Number(effort) } : {}),
         pain,
         durationBasis: "session",
-        movements: program.map((e) => e.id),
+        movements: program.slice(0, step).map((e) => e.id),
       },
       undefined,
       "manual",
@@ -64,21 +65,25 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
       setBusy(false);
       return;
     }
-    const task = dailyTasks(state, localDate()).find(
-      (t) => t.habitId === habitId,
-    );
-    if (task && minutes >= h.target)
-      await update((s) => completeTask(s, task, "done", undefined, true));
-    await update((s) => ({
-      ...s,
-      guideProgress: {
-        ...s.guideProgress,
-        [habitId]: 0,
-        [`${habitId}:rest`]: 0,
-        [`${habitId}:seconds`]: 0,
-      },
-    }));
-    setSaved(true);
+    const ok = await update((s) => {
+      const task = dailyTasks(s, localDate()).find((t) => t.habitId === habitId);
+      const actual = s.events.reduce((sum, e) =>
+        e.type === "exercise" && e.date === task?.date && e.data.habitId === habitId
+          ? sum + e.value : sum, 0);
+      const progress = resetTimer(s, "exercise", habitId, `move-${step}`);
+      const next = task && task.status !== "done" && actual >= task.target
+        ? completeTask(progress, task, "done", undefined, true) : progress;
+      return {
+        ...next,
+        guideProgress: {
+          ...next.guideProgress,
+          [habitId]: 0,
+          [`${habitId}:rest`]: 0,
+          [`${habitId}:seconds`]: 0,
+        },
+      };
+    });
+    setSaved(ok);
     saving.current = false;
     setBusy(false);
   };
@@ -160,6 +165,8 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
           variant="secondary"
           onClick={() => {
             sessionId.current = crypto.randomUUID();
+            setEffort("");
+            setPain(false);
             setSaved(false);
             setDone(false);
             setStep(0);
@@ -321,15 +328,8 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
           <p className="lead">
             Sonraki hedefi tamamlama kadar toleransın da belirler.
           </p>
-          <Field label={`Algılanan zorlanma: ${effort} / 10`}>
-            <input
-              type="range"
-              min="0"
-              max="10"
-              value={effort}
-              onChange={(e) => setEffort(Number(e.target.value))}
-            />
-          </Field>
+          <OptionalScore label="Algılanan zorlanma" value={effort} onChange={setEffort} />
+          <p className="help">Zorlanma puanı vermezsen bu kayda göre süre artışı önermeyiz.</p>
           <label className="check-label">
             <input
               type="checkbox"

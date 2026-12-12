@@ -35,6 +35,21 @@ export function summarize(state: AppState, start: string, end: string) {
     recordedDays: new Set(events.map((e) => e.date)).size,
   };
 }
+// A partial check-in or a craving delay must not erase an earlier score.
+export function latestScore(events: HabitEvent[], field: "energy" | "stress") {
+  let at = -Infinity, value: number | null = null;
+  for (const event of events) {
+    const score = event.data[field];
+    if (event.type !== "mood" || typeof score !== "number") continue;
+    const time = Date.parse(event.at);
+    if (time >= at) {
+      at = time;
+      value = score;
+    }
+  }
+  return value;
+}
+
 export function chartData(state: AppState, end: string, days: number) {
   return Array.from({ length: days }, (_, i) => {
     const date = shiftDate(end, i - days + 1),
@@ -66,8 +81,8 @@ export function chartData(state: AppState, end: string, days: number) {
         : null,
       family: sum("family"),
       energy:
-        latest("mood")?.data.energy ?? latest("sleep")?.data.energy ?? null,
-      stress: latest("mood")?.data.stress ?? null,
+        latestScore(events, "energy") ?? latest("sleep")?.data.energy ?? null,
+      stress: latestScore(events, "stress"),
       night:
         events.filter((e) => e.type === "routine" && e.data.routine === "night")
           .length || null,
