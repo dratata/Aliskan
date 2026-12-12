@@ -12,7 +12,7 @@ import { useState } from "react";
 import { useLocalDay, useLocalClock } from "../platform/day";
 import { useStore } from "../app/Store";
 import { dailyTasks, completeTask } from "../domain/tasks";
-import { dateLabel, localDate } from "../domain/dates";
+import { dateLabel, localDate, clockMinutes, inTimeWindow } from "../domain/dates";
 import { proposeAdaptation } from "../domain/adaptation";
 import type { Task } from "../domain/types";
 import {
@@ -24,6 +24,7 @@ import {
   Field,
   Empty,
 } from "../components/UI";
+import { remainingActivity } from "../domain/coaching";
 import { DailyCoach } from "./DailyCoach";
 import "./daily.css";
 import { BackupReminder } from "./BackupReminder";
@@ -46,6 +47,10 @@ export function Today({ open }: { open: OpenModule }) {
       .reduce((a, e) => a + e.value, 0),
     smokeRecords = state.events.filter(e => e.date === today && e.type === "smoking" && e.data.kind !== "goal"),
     smoke = smokeRecords.reduce((a, e) => a + e.value, 0);
+  const invalidFamilyTime = selected?.habitId === "family" && !!time && (
+    !inTimeWindow(time, state.profile.childAwakeStart, state.profile.childAwakeEnd) ||
+    (clockMinutes(state.profile.childAwakeEnd) - clockMinutes(time) + 1440) % 1440 < remainingActivity(selected, state.events)
+  );
   const proposals = proposeAdaptation(state),
     visibleTasks =
       view === "all"
@@ -241,14 +246,14 @@ export function Today({ open }: { open: OpenModule }) {
         <Card className="proposal" key={p.id}>
           <Sparkles size={20} />
           <h3>
-            {state.habits.find((h) => h.id === p.habitId)?.title}: {p.target} dk
+            {state.habits.find((h) => h.id === p.habitId)?.title}: {p.target.toLocaleString("tr-TR")} dk
             önerisi
           </h3>
           <p>{p.reason}</p>
           <div className="button-row">
             <Button
               onClick={() =>
-                void update((s) => ({
+                void update((s) => proposeAdaptation(s).some(item => item.id === p.id) ? ({
                   ...s,
                   habits: s.habits.map((h) =>
                     h.id === p.habitId
@@ -256,7 +261,7 @@ export function Today({ open }: { open: OpenModule }) {
                       : h,
                   ),
                   acceptedProposals: [...s.acceptedProposals, p.id],
-                }))
+                }) : s)
               }
             >
               Kabul et
@@ -324,7 +329,7 @@ export function Today({ open }: { open: OpenModule }) {
             </Field>
             <Button
               variant="secondary"
-              disabled={!time || time <= clock}
+              disabled={!time || time <= clock || invalidFamilyTime}
               onClick={async () => {
                 if (
                   await update((s) =>
@@ -336,6 +341,7 @@ export function Today({ open }: { open: OpenModule }) {
             >
               <Clock size={17} /> Ertele
             </Button>
+            {invalidFamilyTime && <p className="help">Oyun için {state.profile.childAwakeStart}–{state.profile.childAwakeEnd} arasında yeterli süre bırak.</p>}
             {(!time || time <= clock) && <p className="help">Bugün için şu andan daha ileri bir saat seç.</p>}
             <Button
               variant="ghost"

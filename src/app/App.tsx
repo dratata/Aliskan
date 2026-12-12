@@ -256,7 +256,7 @@ function Shell() {
                 initialMinutes={module.minutes}
               />
             ) : module.id.startsWith("exercise") ? (
-              <Exercise habitId={module.habit ?? (module.id as HabitId)} />
+              <Exercise habitId={module.habit ?? (module.id as HabitId)} initialMinutes={module.minutes} />
             ) : module.id === "smoking" ? (
               <Smoking open={open} sessionId={module.timerId} />
             ) : module.id === "breathing" ? (
@@ -268,7 +268,7 @@ function Shell() {
             ) : module.id === "sleep" ? (
               <Sleep />
             ) : module.id === "family" ? (
-              <Family />
+              <Family initialMinutes={module.minutes} />
             ) : (
               <Voice />
             )}

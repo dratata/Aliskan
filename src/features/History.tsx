@@ -5,6 +5,15 @@ import type { HabitEvent } from "../domain/types";
 import { eventTypes } from "../domain/types";
 import { localDate, formatTime, sleepMinutes } from "../domain/dates";
 import { Card, Button, Field, Empty } from "../components/UI";
+function delayEntry(e: HabitEvent) {
+  return e.type === "mood" && e.data.kind === "smoking-delay";
+}
+function entryTitle(e: HabitEvent) {
+  return delayEntry(e) ? "Sigara isteğini erteleme" : labels[e.type];
+}
+function entryUnit(e: HabitEvent) {
+  return delayEntry(e) && typeof e.data.minutes === "number" ? "dk" : units[e.type];
+}
 const labels: Record<HabitEvent["type"], string> = {
   study: "Çalışma",
   exercise: "Egzersiz",
@@ -45,7 +54,7 @@ export function History() {
     .sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at))
     .filter(
       (e) =>
-        (filter === "all" || e.type === filter) && (!day || e.date === day),
+        (filter === "all" || (delayEntry(e) ? filter === "delay" : e.type === filter)) && (!day || e.date === day),
     );
   const records = matches.slice(0, limit);
   const editData = (key: string, value: string | number | boolean) => {
@@ -72,6 +81,7 @@ export function History() {
             }}
           >
             <option value="all">Tüm kayıtlar</option>
+            <option value="delay">Sigara isteğini erteleme</option>
             {eventTypes.map((t) => (
               <option key={t} value={t}>
                 {labels[t]}
@@ -118,7 +128,7 @@ export function History() {
               }
             }}
           >
-            <h3>{labels[editing.type]} kaydını düzenle</h3>
+            <h3>{entryTitle(editing)} kaydını düzenle</h3>
             <div className="form-grid">
               <Field label="Kayıt tarihi">
                 <input
@@ -140,14 +150,14 @@ export function History() {
                 />
               </Field>
             </div>
-            <Field label={`Miktar (${units[editing.type]})`}>
+            <Field label={`Miktar (${entryUnit(editing)})`}>
               <input
                 type="number"
                 min="0"
                 max="10000"
-                step="0.1"
+                step="any"
                 required
-                readOnly={editing.type === "sleep"}
+                readOnly={editing.type === "sleep" || editing.type === "mood"}
                 value={editing.value}
                 onChange={(e) =>
                   setEditing({ ...editing, value: Number(e.target.value) })
@@ -264,8 +274,8 @@ export function History() {
             <div className="record-row">
               <div>
                 <strong>
-                  {labels[e.type]} · {e.value.toFixed(e.value % 1 ? 1 : 0)}{" "}
-                  {units[e.type]}
+                  {entryTitle(e)} · {e.value.toFixed(e.value % 1 ? 1 : 0)}{" "}
+                  {entryUnit(e)}
                 </strong>
                 <small>
                   {e.date} · {formatTime(e.at)}
@@ -274,7 +284,7 @@ export function History() {
               </div>
               <button
                 className="icon-button"
-                aria-label={`${labels[e.type]} kaydını düzenle`}
+                aria-label={`${entryTitle(e)} kaydını düzenle`}
                 onClick={() => {
                   setEditing({ ...e, data: { ...e.data } });
                   setTime(formatTime(e.at));
@@ -284,7 +294,7 @@ export function History() {
               </button>
               <button
                 className="icon-button"
-                aria-label={`${labels[e.type]} kaydını sil`}
+                aria-label={`${entryTitle(e)} kaydını sil`}
                 onClick={async () => {
                   if (
                     window.confirm("Bu kaydı silmek ister misin?") &&

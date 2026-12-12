@@ -4,7 +4,7 @@ import { GuidePlayer } from "../components/GuidePlayer";
 import { VideoCard } from "../components/VideoCard";
 import { GuideCoach } from "../components/GuideCoach";
 import { dailyGuides } from "../content/guides";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Wind } from "lucide-react";
 import { useStore } from "../app/Store";
 import { Timer } from "../components/Timer";
@@ -18,7 +18,8 @@ export function Breathing({ sessionId, initialMinutes }: { sessionId?: string; i
     [vibrate, setVibrate] = useState(false);
   const existing = findTimer(state, "breathing", undefined, "", sessionId)
     ?? findTimer(state, "breathing", undefined);
-  const timer = initialMinutes && existing?.saved ? null : existing;
+  const previousSavedId = useRef(initialMinutes && existing?.saved ? existing.id : null);
+  const timer = existing?.saved && existing.id === previousSavedId.current ? null : existing;
   return (
     <div className="stack">
       <GuideCoach module="breathing" />

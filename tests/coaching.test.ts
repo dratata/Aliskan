@@ -50,3 +50,17 @@ it("egzersiz için açık değerlendirme olmadan artış önerilmez", () => {
   s.habits.find(h => h.id === "exerciseLunch")!.target = proposal.target;
   expect(proposeAdaptation(s)).toHaveLength(0);
 });
+
+it("kalan hareket ve oyun süresini ayrı hesaplar", () => {
+  const s = createInitialState();
+  s.events = [
+    { id: "lunch", type: "exercise", date, at, source, value: 4, data: {habitId:"exerciseLunch"} },
+    { id: "evening", type: "exercise", date, at, source, value: 1, data: {habitId:"exerciseEvening"} },
+    { id: "child", type: "family", date, at, source, value: 7, data: {} },
+  ];
+  const plan = dailyTasks(s, date);
+  expect(suggestStep(s, plan, date, "12:31", 2)).toMatchObject({id:"exerciseLunch", minutes:1});
+  expect(suggestStep(s, plan, date, "20:56", 5)).toMatchObject({id:"family", minutes:3});
+  s.events[0].data.pain = true;
+  expect(suggestStep(s, plan, date, "12:31", 2).id).not.toBe("exerciseLunch");
+});

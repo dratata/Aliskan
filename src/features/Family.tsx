@@ -10,7 +10,7 @@ import { localDate } from "../domain/dates";
 import { dailyTasks, completeTask } from "../domain/tasks";
 import { Illustration } from "../components/Illustration";
 import { Button, Card, Field } from "../components/UI";
-export function Family() {
+export function Family({ initialMinutes }: { initialMinutes?: number }) {
   const { state, addEvent, update } = useStore(),
     [id, setId] = useState(
       () => selectActivity(activities, state, localDate()).id,
@@ -65,6 +65,10 @@ export function Family() {
   return (
     <div className="stack">
       <GuideCoach module="family" />
+      {initialMinutes && !saved && <p className="soft-note">
+        Bugünkü hedefin için {initialMinutes.toLocaleString("tr-TR")} dk kaldı.
+        Oyunun ilk adımıyla başlayıp istediğiniz zaman durabilirsiniz.
+      </p>}
       <div className="module-intro">
         <span className="icon-box pink">
           <Heart />

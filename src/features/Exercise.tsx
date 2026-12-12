@@ -13,23 +13,32 @@ import { Timer } from "../components/Timer";
 import type { HabitId } from "../domain/types";
 import { resetTimer, timerMatches } from "../domain/timers";
 import { remainingSeconds } from "../domain/sessions";
+import { remainingActivity } from "../domain/coaching";
 import { dailyTasks, completeTask } from "../domain/tasks";
 import { localDate } from "../domain/dates";
-export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
+export function Exercise({ habitId = "exerciseLunch", initialMinutes }: { habitId?: HabitId; initialMinutes?: number }) {
   const { state, addEvent, update } = useStore(),
     h = state.habits.find((h) => h.id === habitId)!,
+    [planMinutes, setPlanMinutes] = useState(() => {
+      const stored = state.guideProgress[habitId + ":planSeconds"];
+      if (stored) return stored / 60;
+      if (state.guideProgress[habitId] || state.guideProgress[habitId + ":rest"]) return h.target;
+      const task = dailyTasks(state, localDate()).find(t => t.habitId === habitId);
+      const remaining = task ? remainingActivity(task, state.events) : 0;
+      return initialMinutes ?? (remaining || h.target);
+    }),
     [step, setStep] = useState(state.guideProgress[habitId] ?? 0),
     [effort, setEffort] = useState(""),
     [pain, setPain] = useState(""),
     [saved, setSaved] = useState(false),
     [alternative, setAlternative] = useState(false),
     [done, setDone] = useState(
-      (state.guideProgress[habitId] ?? 0) >= exerciseProgram(h.target).length,
+      (state.guideProgress[habitId] ?? 0) >= exerciseProgram(planMinutes).length,
     ),
     [assessment, setAssessment] = useState(false),
     [rest, setRest] = useState(state.guideProgress[`${habitId}:rest`] === 1),
     [actualDuration, setActualDuration] = useState(""),
-    program = exerciseProgram(h.target),
+    program = exerciseProgram(planMinutes),
     move = program[Math.min(step, program.length - 1)];
   const actualMinutes =
     program.reduce((a, e) => a + e.seconds + e.rest, 0) / 60;
@@ -79,6 +88,7 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
         guideProgress: {
           ...next.guideProgress,
           [habitId]: 0,
+          [habitId + ":planSeconds"]: 0,
           [`${habitId}:rest`]: 0,
           [`${habitId}:seconds`]: 0,
         },
@@ -108,6 +118,7 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
         guideProgress: {
           ...s.guideProgress,
           [habitId]: next,
+          [habitId + ":planSeconds"]: Math.round(planMinutes * 60),
           [`${habitId}:rest`]: needsRest ? 1 : 0,
           [`${habitId}:seconds`]:
             (s.guideProgress[`${habitId}:seconds`] ?? 0) + measured,
@@ -171,6 +182,8 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
             setSaved(false);
             setDone(false);
             setStep(0);
+            const task = dailyTasks(state, localDate()).find(t => t.habitId === habitId);
+            setPlanMinutes((task && remainingActivity(task, state.events)) || h.target);
             setActualDuration("");
           }}
         >
@@ -242,7 +255,7 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
               HAREKET {step + 1} / {program.length}
             </span>
             <span className="pill">
-              {h.title} · yaklaşık {Math.round(actualMinutes)} dk
+              {h.title} · yaklaşık {actualMinutes.toLocaleString("tr-TR")} dk
             </span>
           </div>
           <StepDots count={program.length} current={step} />
@@ -320,7 +333,7 @@ export function Exercise({ habitId = "exerciseLunch" }: { habitId?: HabitId }) {
           </Field>
           <p className="help">
             Hareket ve kısa molalar dahil gerçekten ayırdığın süreyi gir; uzun
-            araları ekleme. Planlanan {Math.round(actualMinutes)} dakika
+            araları ekleme. Planlanan {actualMinutes.toLocaleString("tr-TR")} dakika
             kendiliğinden kaydedilmez.
             {state.guideProgress[`${habitId}:seconds`]
               ? ` Hareket sayacı ile ölçülen: ${Math.round(state.guideProgress[`${habitId}:seconds`] / 6) / 10} dk.`

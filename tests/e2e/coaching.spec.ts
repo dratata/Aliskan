@@ -26,3 +26,50 @@ for (const width of [320, 390, 430, 1280]) {
     await expect(page.locator(".timer-digits")).toHaveText("08:00");
   });
 }
+
+test("kısmi egzersizden sonra kalan süre rehbere taşınır", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 12, 12, 30) });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Küçük bir adımla başlayalım/ }).click();
+  const coach = page.getByRole("region", {name: "Sıradaki küçük adım"});
+  const start = coach.getByRole("button", {name: "Küçük bir adımla başla"});
+  await start.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", {name: /Burada bitir ve/}).click();
+  await dialog.getByLabel("Gerçekte yaptığın süre (dk)").fill("4");
+  await dialog.getByRole("button", {name: "Egzersizi kaydet"}).click();
+  await dialog.getByText("Vücuduna zaman ayırdın.").waitFor();
+  await dialog.getByRole("button", {name:"Kapat",exact:true}).click();
+  await coach.getByRole("button", { name: "2 dk", exact: true }).click();
+  await expect(coach).toContainText("1 dakika rahat");
+  await start.click();
+  await expect(dialog.locator(".timer-digits")).toHaveText("01:00");
+});
+
+test("nefes puanları boşsa otomatik değer yazılmaz", async ({page}) => {
+  await page.clock.install({ time: new Date(2026, 11, 12, 7, 0) });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Küçük bir adımla başlayalım/ }).click();
+  await page.getByRole("button", { name: "Küçük bir adımla başla", exact:true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Süre", {exact:true})).toHaveValue("1");
+  await dialog.getByRole("button", {name:"Başlat", exact:true}).click();
+  await dialog.getByRole("button", {name:"Duraklat", exact:true}).waitFor();
+  await page.clock.fastForward(60100);
+  await dialog.getByRole("button", {name:"Tamamladım, kaydet"}).click();
+  await dialog.getByText(/Oturum kaydedildi/).waitFor();
+  const data = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => {
+      const request = indexedDB.open("aliskan-local");
+      request.onsuccess = () => resolve(request.result);
+    });
+    const state = await new Promise<any>(resolve => {
+      const request = db.transaction("app").objectStore("app").get("state");
+      request.onsuccess = () => resolve(request.result);
+    });
+    db.close();
+    return state.events.find((e: any) => e.type === "breathing").data;
+  });
+  expect(data).not.toHaveProperty("stressBefore");
+  expect(data).not.toHaveProperty("stressAfter");
+});

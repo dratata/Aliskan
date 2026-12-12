@@ -1,4 +1,4 @@
-import type { AppState, Task, HabitId } from "./types";
+import type { AppState, Task, HabitId, HabitEvent } from "./types";
 import { clockMinutes, inTimeWindow } from "./dates";
 import { latestScore } from "./analytics";
 import { nextTask } from "./tasks";
@@ -23,6 +23,17 @@ export function studyBlock(target: number, total: number) {
   return 0;
 }
 
+export function remainingActivity(task: Task, events: HabitEvent[]) {
+  const minutes = events.reduce((n, e) => {
+    if (e.date !== task.date) return n;
+    if (task.habitId === "family" && e.type === "family") return n + e.value;
+    if (e.type === "exercise" && e.data.habitId === task.habitId && task.habitId.startsWith("exercise"))
+      return n + e.value;
+    return n;
+  }, 0);
+  return Math.max(0, Math.ceil((task.target - minutes) * 2) / 2);
+}
+
 export function suggestStep(
   state: AppState, tasks: Task[], today: string, clock: string, budget: Budget,
 ): Suggestion {
@@ -34,11 +45,16 @@ export function suggestStep(
   const studied = events.reduce((n, e) => e.type === "study" ? n + e.value : n, 0);
   const breakStep = (reason: string): Suggestion => {
     const old = findTimer(state, "breathing", undefined);
+    if (budget && old && !old.saved && old.remaining > budget * 60)
+      return { id: "breathing", title: "Nefes molan bekliyor",
+        reason: "Kalan " + Math.ceil(old.remaining / 60) + " dk seçtiğin süreyi aşıyor. İstersen daha sonra devam et." };
     return old && !old.saved
       ? { id: "breathing", title: "Nefes molana dön", reason: "Önceki nefes oturumunun süresini korudum." }
       : { id: "breathing", title: "Bir dakika nefes", minutes: 1, reason };
   };
-  const available = tasks.filter(t => {
+  const available = tasks.map(t => t.habitId === "family" || t.habitId.startsWith("exercise")
+    ? { ...t, target: remainingActivity(t, events) } : t).filter(t => {
+    if (t.target <= 0) return false;
     const scheduled = clockMinutes(t.time);
     if (t.status === "done" || t.status === "skipped") return false;
     if (t.status === "snoozed" && scheduled > now) return false;
@@ -47,11 +63,14 @@ export function suggestStep(
       const left = (clockMinutes(childAwakeEnd) - now + 1440) % 1440;
       if (!inTimeWindow(clock, childAwakeStart, childAwakeEnd) || left < t.target) return false;
     }
-    if (t.habitId === "morning" && now > scheduled + 120) return false;
+    if (t.habitId === "morning" && Math.abs(now - scheduled) > 120) return false;
+    if (t.habitId === "exerciseLunch" && now > scheduled + 150) return false;
+    if (t.habitId === "smoking" && scheduled > now) return false;
     if (t.habitId === "night" && scheduled - now > 30) return false;
     if (t.habitId.startsWith("exercise") && events.some(e => e.type === "exercise" && e.data.pain === true)) return false;
     if (t.habitId === "study" && studied >= t.target) return false;
-    if (!budget) return scheduled <= now + 30;
+    if (t.habitId === "exerciseEvening" && scheduled - now > 120) return false;
+    if (!budget) return scheduled <= now + 30 && (scheduled >= now - 120 || t.habitId === "study" || t.habitId === "water");
     if (t.habitId === "study") {
       const old = findTimer(state, "study", "study");
       return !old || old.saved || old.remaining <= budget * 60;
@@ -59,7 +78,7 @@ export function suggestStep(
     if (t.habitId === "night" || t.habitId === "morning")
       return (t.habitId === "night" ? state.nightSteps : state.morningSteps)
         .reduce((n, s) => n + s.minutes, 0) <= budget;
-    if (t.habitId === "smoking") return budget >= 5 && scheduled <= now;
+    if (t.habitId === "smoking") return budget >= 5;
     if (t.habitId === "nutrition") return scheduled <= now;
     return t.habitId === "water" || t.target <= budget;
   });
@@ -69,7 +88,7 @@ export function suggestStep(
       ? "Bugünkü son stres puanın " + stress + "/10. Bir dakika boyunca nefesini zorlamadan yavaşla."
       : "Bugün enerjini " + energy + "/10 olarak kaydettin. Önce kısa bir mola verebilirsin.");
   const task = budget && !quiet
-    ? available.find(t => t.habitId === "study" && (budget === 2 || studied > 0)) ?? next
+    ? available.find(t => t.habitId === "study" && (studied > 0 || (budget === 2 && next?.habitId !== "exerciseLunch" && next?.habitId !== "exerciseEvening" && next?.habitId !== "family"))) ?? next
     : next;
   if (!task) {
     if (tasks.length && tasks.every(t => t.status === "done"))
@@ -91,15 +110,17 @@ export function suggestStep(
         ? "Bugün " + Number(studied.toFixed(1)).toLocaleString("tr-TR") + " dk çalıştın. Günlük hedefin " + task.target + " dk. Kaldığın konudan devam edebilirsin."
         : "Tek bir konu seç ve ilk sayfayı aç. Süre bitince devam edip etmeyeceğine sen karar ver." };
   }
+  const target = task.target.toLocaleString("tr-TR");
   const tips = {
     water: "Bardağını doldur. İçtiğin miktarı su ekranından kaydet.",
     smoking: "İsteğini fark ettiğinde beş dakika beklemeyi dene. Bu sırada kısa bir yürüyüş yapabilirsin.",
-    family: "Telefonu kenara koy. Birlikte " + task.target + " dakikalık bir oyun seçin.",
+    family: "Telefonu kenara koy. Birlikte " + target + " dakikalık bir oyun seçin.",
     night: "Ekranı bırakıp uykuya geçmeye hazırlan. İlk adımı birlikte tamamlayalım.",
     morning: "Perdeleri açıp gün ışığına çık. Sonra hazır olduğunda sıradaki adıma geç.",
     nutrition: "Yemekten sonra bir şeyler yemek istiyorsan önce açlığını değerlendir.",
-    exerciseLunch: "Öğle molasında " + task.target + " dakika rahat tempoda hareket et. Ağrı hissedersen dur.",
-    exerciseEvening: "Akşam için " + task.target + " dakika ayır. İlk hareketi rehberle birlikte dene.",
+    exerciseLunch: "Öğle molasında " + target + " dakika rahat tempoda hareket et. Ağrı hissedersen dur.",
+    exerciseEvening: "Akşam için " + target + " dakika ayır. İlk hareketi rehberle birlikte dene.",
   };
-  return { ...base, title: task.title, reason: tips[id] };
+  return { ...base, title: task.title, reason: tips[id],
+    minutes: id.startsWith("exercise") || id === "family" ? task.target : undefined };
 }
