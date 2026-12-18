@@ -42,6 +42,8 @@ export const habitSchema = z
     days: z.array(z.number().int().min(0).max(6)),
     remind: z.boolean(),
     level: z.number().int().min(0),
+    cue: z.string().max(180).default(""),
+    why: z.string().max(280).default(""),
   })
   .refine((h) => h.target <= h.max && h.initial <= h.max, "Hedef sınırı")
   .refine(
@@ -168,6 +170,67 @@ export const timerSchema = z
       (!t.running || (t.deadline !== null && !t.saved)),
     "Tutarsız zamanlayıcı",
   );
+export const personalUnits = ["kez", "dk", "sayfa", "adım", "bardak"] as const;
+export const personalHabitSchema = z
+  .object({
+    id: z.string().startsWith("personal:").min(10),
+    title: z.string().trim().min(1).max(80),
+    target: z.number().finite().positive().max(10000),
+    unit: z.enum(personalUnits),
+    time: timeSchema,
+    days: z
+      .array(z.number().int().min(0).max(6))
+      .min(1)
+      .max(7)
+      .refine((days) => new Set(days).size === days.length, "Tekrarlanan gün"),
+    active: z.boolean(),
+    startDate: dateSchema,
+    endDate: dateSchema.optional(),
+    cue: z.string().max(180),
+    why: z.string().max(280),
+    weeklyDays: z.number().int().min(1).max(7).nullable().default(null),
+    remind: z.boolean().default(false),
+  })
+  .refine(h => !h.endDate || h.endDate >= h.startDate, "Bitiş tarihi başlangıçtan önce olamaz")
+  .refine(
+    (habit) =>
+      habit.weeklyDays === null || habit.weeklyDays <= habit.days.length,
+    "Haftalık gün hedefi seçilen gün sayısını aşamaz",
+  );
+export const personalEntrySchema = z
+  .object({
+    id: z.string(),
+    habitId: personalHabitSchema.shape.id,
+    date: dateSchema,
+    value: z.number().finite().min(0).max(100000),
+    target: z.number().finite().positive().max(10000),
+    title: z.string().trim().min(1).max(80),
+    unit: z.enum(personalUnits),
+    note: z.string().max(1000),
+    at: z.string().datetime({ offset: true }),
+    weeklyDays: z.number().int().min(1).max(7).nullable().default(null),
+  })
+  .refine(
+    (entry) => entry.id === `${entry.date}:${entry.habitId}`,
+    "Kayıt kimliği uyumsuz",
+  );
+export const reflectionSchema = z
+  .object({
+    id: dateSchema,
+    date: dateSchema,
+    mood: z.number().int().min(1).max(5).nullable(),
+    note: z.string().max(2000),
+    obstacle: z.string().max(280),
+    nextStep: z.string().max(280),
+    at: z.string().datetime({ offset: true }),
+  })
+  .refine((entry) => entry.id === entry.date, "Günlük kimliği uyumsuz")
+  .refine(
+    (entry) =>
+      entry.mood !== null ||
+      [entry.note, entry.obstacle, entry.nextStep].some((text) => text.trim()),
+    "Günlük boş olamaz",
+  );
 export const stateSchema = z.object({
   version: z.literal(1),
   onboarded: z.boolean(),
@@ -204,6 +267,43 @@ export const stateSchema = z.object({
       "Tekrarlanan kayıt",
     ),
   taskStates: z.array(taskStateSchema),
+  planBreaks: z
+    .array(
+      z
+        .object({
+          id: z.string().min(1),
+          start: dateSchema,
+          end: dateSchema,
+        })
+        .refine((range) => range.end >= range.start, "Mola tarihleri uyumsuz"),
+    )
+    .refine(
+      (ranges) =>
+        new Set(ranges.map((range) => range.id)).size === ranges.length,
+      "Tekrarlanan mola",
+    )
+    .default([]),
+  personalHabits: z
+    .array(personalHabitSchema)
+    .refine(
+      (items) => new Set(items.map((item) => item.id)).size === items.length,
+      "Tekrarlanan alışkanlık",
+    )
+    .default([]),
+  personalEntries: z
+    .array(personalEntrySchema)
+    .refine(
+      (items) => new Set(items.map((item) => item.id)).size === items.length,
+      "Tekrarlanan kişisel kayıt",
+    )
+    .default([]),
+  reflections: z
+    .array(reflectionSchema)
+    .refine(
+      (items) => new Set(items.map((item) => item.id)).size === items.length,
+      "Tekrarlanan günlük",
+    )
+    .default([]),
   timer: timerSchema.nullable(),
   timerArchive: z.array(timerSchema).default([]),
   guideProgress: z.record(z.string(), z.number().int().min(0)).default({}),
@@ -211,6 +311,7 @@ export const stateSchema = z.object({
   suggestedActivities: z.array(z.string()).default([]),
   settings: z.object({
     theme: z.enum(["light", "dark", "system"]),
+    planView: z.enum(["remaining", "focus", "all"]).default("remaining"),
     notifications: z.boolean(),
     quietStart: timeSchema,
     quietEnd: timeSchema,
@@ -250,7 +351,11 @@ export type AppState = z.infer<typeof stateSchema>;
 export type Habit = z.infer<typeof habitSchema>;
 export type HabitEvent = z.infer<typeof eventSchema>;
 export type TimerState = z.infer<typeof timerSchema>;
+export type PersonalHabit = z.infer<typeof personalHabitSchema>;
+export type PersonalEntry = z.infer<typeof personalEntrySchema>;
+export type Reflection = z.infer<typeof reflectionSchema>;
 export type Task = {
+  personal?: false;
   id: string;
   habitId: HabitId;
   date: string;

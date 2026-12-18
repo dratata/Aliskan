@@ -76,6 +76,7 @@ test("nefes puanları boşsa otomatik değer yazılmaz", async ({page}) => {
 
 test("öğün enerjisi kcal olarak saklanır ve düzenlenir", async ({page}) => {
   await page.goto("/");
+  await page.getByRole("button", {name:"Tüm alanları seç",exact:true}).click();
   await page.getByRole("button", {name:/Küçük bir adımla başlayalım/}).click();
   await page.locator(".task-row").getByRole("heading", { name: "Akşam farkındalığı" }).click();
   await page.getByLabel("Ne yedin?").fill("Çorba, yoğurt ve sebze");

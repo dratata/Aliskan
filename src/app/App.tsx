@@ -145,6 +145,7 @@ function Shell() {
             <button
               key={t.id}
               className={tab === t.id ? "active" : ""}
+              aria-current={tab === t.id ? "page" : undefined}
               onClick={() => navigate(t.id)}
             >
               <t.icon size={20} />
@@ -177,7 +178,7 @@ function Shell() {
           {pwa.updateAvailable && <CardUpdate apply={pwa.applyUpdate} />}
           <Suspense fallback={<p className="empty">Gelişimin hazırlanıyor…</p>}>
             {tab === "today" ? (
-              <Today open={open} />
+              <Today open={open} manageHabits={() => navigate("habits")} />
             ) : tab === "habits" ? (
               <Habits />
             ) : tab === "start" ? (
@@ -219,6 +220,7 @@ function Shell() {
           <button
             key={t.id}
             className={`${tab === t.id ? "active" : ""} ${t.id === "start" ? "start-tab" : ""}`}
+            aria-current={tab === t.id ? "page" : undefined}
             onClick={() => navigate(t.id)}
           >
             <span>

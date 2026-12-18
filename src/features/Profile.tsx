@@ -15,6 +15,7 @@ import { useRecordDraft } from "../app/useRecordDraft";
 import { Button, Field, Card, Modal } from "../components/UI";
 import { validateBackup, mergeStates, previewMerge } from "../data/backup";
 import { History } from "./History";
+import { downloadCsv } from "../data/csv";
 import { requestNotifications } from "../platform/notifications";
 import type { AppState } from "../domain/types";
 import { useBackupInfo } from "../platform/backup";
@@ -423,10 +424,16 @@ export function Profile() {
               onChange={(e) => void upload(e.target.files?.[0])}
             />
           </label>
+          <Button variant="secondary" onClick={() => downloadCsv(state)}>
+            <Download size={17} />
+            Excel / CSV indir
+          </Button>
         </div>
         <p className="help">
           Bulut senkronizasyonu etkin değil. Kayıtların bu tarayıcıda
-          IndexedDB'de saklanır; özel şifreli kasa değildir.
+          IndexedDB'de saklanır; özel şifreli kasa değildir. CSV, tablo olarak
+          incelemek içindir; fotoğrafları içermez. Tam geri yükleme için JSON
+          yedeğini kullan.
         </p>
       </Card>
       <Card>
@@ -454,7 +461,11 @@ export function Profile() {
           <div className="stack">
             <p>
               {incoming.events.length} kayıt, {incoming.taskStates.length} görev
-              işareti bulundu. Şema sürümü: {incoming.version}.
+              işareti bulundu. Şema sürümü: {incoming.version}.{" "}
+              {incoming.personalHabits.length} kişisel alışkanlık,{" "}
+              {incoming.personalEntries.length} kişisel kayıt ve{" "}
+              {incoming.reflections.length} günlük değerlendirme içeriyor.{" "}
+              {incoming.planBreaks.length} planlı mola bulundu.
             </p>
             <Card>
               <h3>Birleştirme özeti</h3>

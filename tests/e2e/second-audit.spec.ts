@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 async function setup(page: Page) {
   await page.goto("/");
+  await page.getByRole("button", { name: "Tüm alanları seç", exact: true }).click();
   await page
     .getByRole("button", { name: /Küçük bir adımla başlayalım/ })
     .click();
@@ -83,7 +84,7 @@ test("akşam uygun sıradaki adım çalışma rehberini açar", async ({ page })
   await page.clock.install({ time: new Date(2026, 9, 14, 21, 10) });
   await setup(page);
   await page
-    .getByRole("button", { name: "Küçük bir adımla başla", exact: true })
+    .getByRole("button", { name: "Planındaki adımı aç", exact: true })
     .click();
   await expect(page.getByLabel("Bugün hangi konuya bakacaksın?")).toBeVisible();
 });

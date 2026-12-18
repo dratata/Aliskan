@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 async function setup(page: Page) {
   await page.goto("/");
+  await page.getByRole("button", { name: "Tüm alanları seç", exact: true }).click();
   await page
     .getByRole("button", { name: /Küçük bir adımla başlayalım/ })
     .click();

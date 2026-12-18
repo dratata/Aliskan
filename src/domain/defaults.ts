@@ -20,6 +20,8 @@ const h = (
   days: [0, 1, 2, 3, 4, 5, 6],
   remind: false,
   level: 0,
+  cue: "",
+  why: "",
 });
 export function createInitialState(): AppState {
   return {
@@ -56,6 +58,10 @@ export function createInitialState(): AppState {
     ],
     events: [],
     taskStates: [],
+    planBreaks: [],
+    personalHabits: [],
+    personalEntries: [],
+    reflections: [],
     timer: null,
     timerArchive: [],
     guideProgress: {},
@@ -63,6 +69,7 @@ export function createInitialState(): AppState {
     suggestedActivities: [],
     settings: {
       theme: "system",
+      planView: "remaining",
       notifications: false,
       quietStart: "00:00",
       quietEnd: "08:00",

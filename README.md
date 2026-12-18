@@ -27,7 +27,7 @@ Vercel: `dratata/Aliskan` deposunu içe aktar, framework Vite, build `npm run bu
 
 ## İlk kullanım
 
-1. Aktif alışkanlıklarını seç; sabah rutini başlangıçta pasiftir.
+1. Çalışma, öğle hareketi ve su ile sade başla; istersen diğer alanları seç. Sabah rutini başlangıçta pasiftir.
 2. Profilinden saat, hedef, sağlık notları ve bildirim tercihlerini düzenle.
 3. Safari → Paylaş → Ana Ekrana Ekle. Ana ekran uygulamasında kayıt alanı Safari'den farklı olabilir; JSON yedekle aktar.
 4. Profil → JSON yedek al. Yedek sağlık, ruh hali ve fotoğrafları içerir; özel tut.
@@ -36,6 +36,10 @@ Kaynak kod kişisel profil içermiyor. Veriler yalnız bu cihaz/tarayıcıda Ind
 
 ## Çalışan alanlar
 
+- Kendi alışkanlığını oluşturma: ad, günlük miktar/hedef, birim, saat, günler, başlangıç ve günlük tetikleyici. Hazır okuma/dil/günlük örnekleri, arşivleme ve geri açma.
+- Kişisel alışkanlıklar aynı günlük plana ve Tek adım görünümüne katılır; +1 hızlı kayıt, günlük toplam ve alışkanlık notu. Eski hedef/birim o günün kaydında korunur.
+- Aylık alışkanlık takvimi, alan filtresi, geçmiş gün ayrıntıları, isteğe bağlı his ve günlük notları. Son yedi günlük kısa özet ve gerçek kayıtlı gün kilometre taşları.
+- Türkçe Excel/CSV dışa aktarma; tam geri yükleme için kişisel alışkanlık ve günlükleri de kapsayan JSON yedeği.
 - Aktif günlük görevler, tamamlama, erteleme ve bugünü atlama; düzenlenebilir saat/hedef/tekrar günleri.
 - Konu kaydı, 10 dakika başlangıç, 2 dakika deneme, mola ve kalıcı duraklat/devam destekli Pomodoro.
 - Açıklanabilir, kullanıcı onaylı adaptif hedefler. Bir günde en fazla bir artış; egzersiz ağrı/efor değerlendirmesi.
@@ -79,3 +83,11 @@ Aynı tarayıcıdaki sekmeler kayıtlarını IndexedDB transaction ile birleşti
 İkinci kullanım turu: kalan/tüm plan, saate göre sıradaki adım, güncel hedefli hızlı başlangıç, sabah rutinini düzenleme ve yarım rutine devam; gecelik uyku kaydını güncelleme, gerçek oyun süresi; çakışan yedek önizlemesi ve alan bazlı profil kaydetme. [İkinci tarama raporu](docs/AUDIT-SECOND-2026-10-14.md).
 
 Üçüncü kullanım turu: sade çalışma odağı, gerçek net süreli konu geçmişi ve yeniden çalışma, yarım oturuma dönüş, doğru mola yönlendirmesi, haftalık yedek hazırlama hatırlatması ve tarayıcı destekli depolama izni. 59 birim/veri ve 41 tarayıcı senaryosu geçer. [Üçüncü tarama raporu](docs/AUDIT-THIRD-2026-10-14.md).
+
+18 Ekim kullanım turu: **Tek adım** görünümü yalnız sıradaki görevi gösterir ve görünüm tercihini saklar. Günlük kartlarda gerçek kayıt miktarı ve kalan hedef görünür; elle işaretleme süre kaydı oluşturmaz. Hızlı su/sigara kayıtları yalnız ilgili alışkanlık etkinse gösterilir. Boş plandan alışkanlık seçimine doğrudan geçilir; tekrar günleri kartlarda görünür. [Amaç ve kullanılabilirlik incelemesi](docs/AUDIT-USABILITY-2026-10-18.md).
+
+Tarayıcı testleri üretim derlemesini `127.0.0.1:4187` üzerinde kendisi başlatır. Başka projelerin önizlemesini yanlışlıkla kullanmamak için bu port boş olmalıdır.
+
+25 Ekim geliştirmeleri Streaks, Habitify, Loop ve Habitica'nın resmi ürün/yardım kaynakları incelenerek seçildi. **Alışkanlıklar → Kendi alışkanlığını ekle**, **Bugün → Günlük notu ekle**, **Gelişim → Takvim ve günlük**, **Profil → Excel / CSV indir** üzerinden kullanılabilir. Araştırma, ürün kararları ve doğrulama: [Kişisel takip ve günlük değerlendirme](docs/PRODUCT-2026-10-25.md).
+
+28 Ekim: Kişisel alışkanlıkta **Takip sıklığı → Haftalık hedef** ile haftada kaç farklı gün yapacağını seç. **Bugün → Haftalık hedeflerin** gerçek gün sayısını gösterir; hedef tamamlandıktan sonra ek kayıt isteğe bağlıdır. **Bugün → Planlı mola** ile bekleyen adımlara ve hatırlatmalara tarih aralığı boyunca ara ver; erken dönersen geçen mola günleri korunur. **Gelişim → Haftalık görünüm** yedi günü birlikte gösterir ve geçmiş kayıt düzenlemesini açar. Kişisel alışkanlıklarda uygulama açıkken hatırlatma da seçilebilir. [Araştırma ve 94 birim / 63 tarayıcı testi sonucu](docs/PRODUCT-2026-10-28.md).

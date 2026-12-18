@@ -1,5 +1,6 @@
 import type { AppState, Task } from "./types";
 import { clockMinutes } from "./dates";
+import { isPlanPaused } from "./breaks";
 export function dailyTasks(state: AppState, date: string): Task[] {
   const day = new Date(date + "T12:00").getDay();
   return state.habits
@@ -28,6 +29,7 @@ export function dailyTasks(state: AppState, date: string): Task[] {
         status: saved?.status ?? "pending",
       } as Task;
     })
+    .filter((task) => !isPlanPaused(state, date) || task.status === "done")
     .sort((a, b) => a.time.localeCompare(b.time));
 }
 export function completeTask(
@@ -140,7 +142,10 @@ export function snapshotTaskTargets(state: AppState): AppState {
   };
 }
 
-export function nextTask(tasks: Task[], time: string): Task | undefined {
+export function nextTask<T extends Pick<Task, "time" | "status">>(
+  tasks: T[],
+  time: string,
+): T | undefined {
   const remaining = tasks
     .filter((t) => t.status === "pending" || t.status === "snoozed")
     .sort((a, b) => a.time.localeCompare(b.time));

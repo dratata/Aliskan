@@ -79,3 +79,39 @@ Sabah rutini saat/süre/sıra bakımından düzenlenebilir. Gece ve sabah rutinl
 Yedek hazırlama zamanı ayrı IndexedDB metadata alanında saklanır. İlk kayıttan sonra ve haftalık nazik hatırlatma ile yarına erteleme vardır. Kalıcı depolama isteği yalnız tarayıcı desteği varsa sunulur ve gerçek izin sonucu gösterilir. Bir–üç dakikalık egzersiz hedeflerine uygun daha az hareket kullanılır.
 
 59 birim/veri testi, 41 tarayıcı senaryosu ve üretim derlemesi başarılı. Odak ve devam ekranları 320/390/430/1280 pikselde taşma ve JavaScript hatası olmadan incelendi. Fiziksel iPhone/Safari, kapalı uygulama sunucu push ve bulut senkronizasyonu açık kalır. Ayrıntılar: AUDIT-THIRD-2026-10-14.md.
+
+## 18 Ekim — Sade günlük kullanım ve görünür ilerleme
+
+Amaçlar yeniden incelendi: küçük başlangıç, düşük karar yükü, gerçek kayda dayanan ilerleme ve kolay günlük kullanım. İlk kurulum çalışma/öğle hareketi/su ile üç alışkanlık seçer; tüm alanlar isteğe bağlı eklenir. Günlük ekranın Tek adım görünümü yalnız sıradaki görevi gösterir; tercih yenilemede ve yedekte korunur. Kalan/tüm plan ve hedefler korunur.
+
+Günlük kartlara gerçek kayıt/hedef, kalan miktar ve erişilebilir ilerleme çubuğu eklendi. Elle tamamlandı işareti gerçek süre veya miktar üretmez. Eski tamamlamaların hedefleri ve rutin adımları korunur. Hızlı su/sigara kartları aktif alışkanlıklara göre görünür. Boş plan için doğrudan alışkanlık seçme, tekrar günlerini kartta görme, boş gün seçimini önleme ve navigasyonda seçili sayfa bilgisi eklendi.
+
+60/60 domain/veri testi, 40/40 Chromium E2E senaryosu ve üretim derlemesi başarılı. 320/390/1440 px genişliklerde taşma yok; tek adım görünümü tarayıcıda görsel olarak incelendi. Kod incelemelerinde bulgu yok. Test sunucusu başka projeyle port karışmasını önlemek için 127.0.0.1:4187 üzerinde kendisi başlar. Canlı yayın yapılmadı; gerçek iPhone testi açık kalır. Ayrıntılar: AUDIT-USABILITY-2026-10-18.md.
+
+## 25 Ekim — Benzer uygulama araştırması ve kişisel takip
+
+Streaks, Habitify, Loop ve Habitica resmi kaynakları incelendi. Aliskan'ın sade/yerel yapısına uygun kişisel alışkanlıklar, gerçek miktar kaydı, alışkanlığı günlük bir ana bağlama, aylık takvim, günlük değerlendirme, kayıtlı gün kilometre taşları ve CSV dışa aktarma uygulandı. Araştırma bağlantıları ve kararlar PRODUCT-2026-10-25.md içinde.
+
+Kişisel alışkanlıklar hedef/birim/saat/gün/başlangıç, tetikleyici ve neden içerir; örneklerden oluşturulabilir, arşivlenebilir ve geri açılabilir. Bugün ve Tek adım görünümüne katılır. +1 artış aynı IndexedDB transaction içindeki son değere uygulanır; toplam/not düzenleme yalnız değiştirilen alanları yazar. İlk günlük kayıt o günün hedef, birim ve adını korur. Ayar değişikliği eski başarıları bozmaz.
+
+İsteğe bağlı his, gün notu, zorlayan durum ve sonraki küçük adım kaydedilir. Varsayılan his atanmaz; aynı güne kaydetmek yeni kayıt üretmez. Aylık takvim filtreleri, geçmiş gün ayrıntıları ve eski kişisel kayıt düzenlemesi eklendi. Kayıtsız gün başarısızlık sayılmaz. Günlük açıkken tarih değişse de kayıt başladığı güne aittir. Başlangıç tarihinin değişmesi mevcut eski kaydı düzenlemeye engel olmaz. Seçilen tek not/miktar kaydı kullanıcı onayıyla silinebilir.
+
+JSON doğrulama/birleştirme/önizleme yeni alanları kapsar. Türkçe Excel/CSV aktarımı, formül metni kaçışlama ve fotoğrafsız tablo çıktısı eklendi. Yeni sürüm eski sürüm 1 yedekleriyle uyumludur.
+
+78/78 veri/domain testi ve 52/52 Chromium E2E senaryosu başarılı; TypeScript/üretim/PWA derlemesi geçti. Son küçük CSV ve görünüm düzenlemelerinden sonra ilgili üç senaryo yeniden geçti. 320/390/1440 px taşma ve klavye akışı kontrol edildi; mobil görseller incelendi. Kod incelemelerindeki iki bulgu düzeltildi; son incelemeler temiz. Canlı yayın/GitHub gönderimi yapılmadı; gerçek iPhone/Safari ve sunucu push/bulut sınırları sürüyor.
+
+## 28 Ekim — Esnek haftalar ve planlı mola
+
+Streaks ve Habitify resmi kaynakları yeniden incelendi. Kişisel alışkanlıklara haftada 1–7 farklı gün hedefi, Bugün ekranına haftalık ilerleme kartları ve planlı mola, Gelişim ekranına Pazartesi–Pazar haftalık görünüm eklendi. İlk haftalık kayıt o haftanın hedefini saklar; aynı günün tekrarları yeni gün sayılmaz. Haftalık hedef dolunca sonraki günlerde zorunlu adım gösterilmez; isteğe bağlı ek kayıt mümkündür.
+
+Planlı molalar bugünden veya ileriki bir tarihten başlar; bitiş günü dahildir. Bekleyen adımlar, hatırlatmalar ve artış önerileri mola boyunca dinlenir. Tamamlanan kayıtlar korunur; erken dönüş geçmiş mola günlerini silmez. Haftalık ve aylık takvim kayıt, tamamlanma, mola ve bilinmeyen günleri ayırır. Kişisel hatırlatmalar sessiz saatler, günlük sınır, haftalık hedef ve molayı dikkate alır. JSON yedekleri/önizleme/birleştirme ve CSV yeni bilgileri kapsar; eski sürüm 1 yedekleri açılır.
+
+94/94 birim/veri testi, 63/63 Chromium E2E senaryosu ve üretim/PWA derlemesi geçti. 320/390/1440 px, klavye akışı, çevrimdışı kullanım, tarih sınırları, erken dönüş ve günlükten haftalığa geçiş doğrulandı; mobil haftalık görünüm incelendi. İncelemelerdeki hatırlatma mesajı ve ilk haftalık hedef bulguları düzeltildi. Yerel önizleme hazır; canlı yayın/GitHub gönderimi yapılmadı. Gerçek iPhone/Safari, kapalı uygulama push ve bulut eşitleme sınırları sürüyor. Ayrıntılar: PRODUCT-2026-10-28.md.
+
+## 13 Aralık 2026 — Süreli alışkanlıklar ve kişisel ilerleme
+
+[Habitify süreli hedefleri ve dönem karşılaştırmaları](https://feedback.habitify.me/changelog?c=Improved) ile [Loop grafik ve istatistikleri](https://loophabits.org/) incelendi.
+
+Alışkanlıklar ekranında kişisel hedefe 7, 30, 90 günlük süre veya özel bitiş tarihi verilebilir. Başlangıç ve bitiş dahildir. Süresi dolanlar bölümünden tarihi uzatmak veya kaldırmak mümkündür. Önceden kaydedilmiş günler tarih aralığı değişse de düzenlenebilir. Tarih seçilmeyen alışkanlıklar süresiz kalır.
+
+İlerlemem ekranı bugün veya geçmişteki bitiş tarihinden geriye doğru sekiz adet yedi günlük aralık gösterir. Son 28 gün önceki 28 günle karşılaştırılır. Günlük miktar hedefi o günün kaydından alınır. Kayıt olmayan dönemler için değişim yorumu yapılmaz. Tüm zamanlar sayısı tarih aralığı dışında kalan eski kayıtları da kapsar.

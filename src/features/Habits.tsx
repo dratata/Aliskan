@@ -3,6 +3,8 @@ import { useStore } from "../app/Store";
 import { Card, HabitIcon, Button, Modal, Field } from "../components/UI";
 import type { Habit } from "../domain/types";
 import { clockMinutes } from "../domain/dates";
+import { PersonalHabits } from "./PersonalHabits";
+import { SectionTitle } from "../components/UI";
 export function Habits() {
   const { state, update } = useStore(),
     [editing, setEditing] = useState<Habit | null>(null);
@@ -14,6 +16,11 @@ export function Habits() {
         <h1>Alışkanlıkların</h1>
         <p>Hepsi birden değil. Sana iyi gelenleri seç.</p>
       </div>
+      <PersonalHabits />
+      <SectionTitle
+        title="Rehberli alışkanlıkların"
+        sub="Adım adım rehberler ve sana uyarlanan hedefler."
+      />
       <div className="habit-list">
         {state.habits.map((h) => (
           <Card key={h.id} className={!h.active ? "inactive" : ""}>
@@ -47,8 +54,17 @@ export function Habits() {
                 <i />
               </button>
             </div>
+            {h.cue && <p className="habit-cue">↳ {h.cue}</p>}
             <div className="habit-bottom">
-              <span>{h.active ? "Günlük planında" : "Şimdilik pasif"}</span>
+              <span>
+                {!h.active
+                  ? "Şimdilik pasif"
+                  : h.days.length === 0
+                    ? "Tekrar günü seçilmedi"
+                    : h.days.length === 7
+                      ? "Her gün"
+                      : days.filter((_, i) => h.days.includes(i)).join(" · ")}
+              </span>
               <button
                 className="text-button"
                 onClick={() => setEditing({ ...h })}
@@ -65,6 +81,7 @@ export function Habits() {
             className="stack"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (editing.days.length === 0) return;
               if (
                 await update((s) => {
                   const key =
@@ -161,7 +178,32 @@ export function Habits() {
                   </button>
                 ))}
               </div>
+              {editing.days.length === 0 && (
+                <p className="help" role="status">
+                  Planında görünmesi için en az bir tekrar günü seç.
+                </p>
+              )}
             </div>
+            <Field label="Hangi günlük anın ardından? (isteğe bağlı)">
+              <input
+                maxLength={180}
+                value={editing.cue}
+                placeholder="Örn. Öğle yemeğinden sonra"
+                onChange={(event) =>
+                  setEditing({ ...editing, cue: event.target.value })
+                }
+              />
+            </Field>
+            <Field label="Benim için neden önemli? (isteğe bağlı)">
+              <textarea
+                maxLength={280}
+                rows={2}
+                value={editing.why}
+                onChange={(event) =>
+                  setEditing({ ...editing, why: event.target.value })
+                }
+              />
+            </Field>
             <label className="check-label">
               <input
                 type="checkbox"
@@ -172,7 +214,9 @@ export function Habits() {
               />{" "}
               Uygulama açıkken hatırlat
             </label>
-            <Button type="submit">Değişiklikleri kaydet</Button>
+            <Button type="submit" disabled={editing.days.length === 0}>
+              Değişiklikleri kaydet
+            </Button>
           </form>
         </Modal>
       )}
