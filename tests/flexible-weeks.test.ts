@@ -18,6 +18,7 @@ import { dayActivity } from "../src/domain/journey";
 import { weekStart } from "../src/domain/dates";
 import { mergeStates, previewMerge, validateBackup } from "../src/data/backup";
 import { recordsCsv } from "../src/data/csv";
+import { upcomingPlan, remainingWeeklyPlanDays } from "../src/domain/upcoming";
 
 const date = "2026-10-28";
 function setup() {
@@ -47,6 +48,35 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 9, 28, 12));
 });
 afterEach(() => vi.useRealTimers());
+
+describe("yaklaşan plan", () => {
+  it("molayı, bitiş tarihini ve tamamlanmış haftalık hedefi önizlemeye yansıtır", () => {
+    let state = setup();
+    state.personalHabits[0].endDate = "2026-11-02";
+    for (const day of ["2026-10-26", "2026-10-27", date]) {
+      state = recordPersonal(state, id, day, { value: 5 });
+    }
+    state = schedulePlanBreak(state, "2026-10-30", "2026-10-31", date);
+    const days = upcomingPlan(state, date);
+    expect(days).toHaveLength(7);
+    expect(days[1].tasks.some(t => t.habitId === id)).toBe(false);
+    expect(days[2]).toMatchObject({ date: "2026-10-30", paused: true, tasks: [] });
+    expect(days[5].tasks).toContainEqual(expect.objectContaining({
+      habitId: id, weeklyTarget: 3, status: "pending",
+    }));
+    expect(days[6].tasks.some(t => t.habitId === id)).toBe(false);
+  });
+
+  it("yalnız henüz tamamlanmamış, süre içindeki plan günlerini sayar", () => {
+    let state = setup();
+    state.personalHabits[0].days = [0, 3, 4, 5];
+    state.personalHabits[0].endDate = "2026-10-31";
+    state = schedulePlanBreak(state, "2026-10-30", "2026-10-30", date);
+    expect(remainingWeeklyPlanDays(
+      state, state.personalHabits[0], date, "2026-11-01", [date],
+    )).toEqual(["2026-10-29"]);
+  });
+});
 
 describe("haftanın uygun günleri", () => {
   it("Pazartesi ve yıl sınırı doğru hesaplanır", () => {

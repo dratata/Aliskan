@@ -37,6 +37,7 @@ import { PersonalLog, PersonalTaskCard } from "./PersonalLog";
 import { ReflectionCard } from "./Reflection";
 import { PlanBreakControl } from "./PlanBreak";
 import { WeeklyGoals } from "./WeeklyGoals";
+import { UpcomingPlan } from "./UpcomingPlan";
 import { isPlanPaused } from "../domain/breaks";
 export function Today({
   open,
@@ -122,6 +123,7 @@ export function Today({
         </button>
       </div>
       <PlanBreakControl />
+      <UpcomingPlan today={today} />
       {!paused && <DailyCoach key={today} state={state} tasks={tasks.filter((task): task is Task => !task.personal)} clock={clock} today={today} open={open} />}
       <div
         className="segmented task-filter"

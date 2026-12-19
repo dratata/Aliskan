@@ -274,3 +274,27 @@ test("kişisel karttan plansız geçmiş güne kayıt ve eski döneme geçiş", 
   await expect(dialog.getByRole("button",{name:"Sonraki 8 hafta"})).toBeDisabled();
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+test("yaklaşan plan ve haftalık kart uygun günleri molaya göre gösterir", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await setup(page);
+  await addHabit(page);
+  await recordDay(page, "2026-10-28", "5");
+  await pause(page, "2026-10-30", "2026-11-01");
+  const goal = page.locator(".weekly-personal-goal");
+  await expect(goal).toContainText("Bu hafta planda 1 uygun gün var");
+  await expect(goal).toContainText("1 gün daha gerekiyor");
+  await page.getByRole("button", { name: "Önümüzdeki 7 gün" }).click();
+  const modal = page.getByRole("dialog", { name: "Önümüzdeki 7 gün" });
+  const picker = modal.getByRole("group", { name: "Plan günü" });
+  await expect(picker.getByRole("button")).toHaveCount(7);
+  await expect(modal.locator(".upcoming-details")).not.toContainText("Kitap oku");
+  await picker.getByRole("button", { name: /29 Ekim Perşembe/ }).click();
+  await expect(modal.locator(".upcoming-details")).toContainText("Kitap oku");
+  await picker.getByRole("button", { name: /30 Ekim Cuma/ }).click();
+  await expect(modal.locator(".upcoming-details")).toContainText("Planlı mola");
+  await expect(modal.locator(".upcoming-details li")).toHaveCount(0);
+  expect(await modal.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Önümüzdeki 7 gün" })).toBeFocused();
+});

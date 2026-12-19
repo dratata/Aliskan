@@ -66,21 +66,30 @@ export type PersonalTask = {
   weeklyTarget?: number;
 };
 
-export function personalTasks(state: AppState, date: string): PersonalTask[] {
+export function personalTasks(
+  state: AppState,
+  date: string,
+  asOf = localDate(),
+): PersonalTask[] {
   const day = new Date(`${date}T12:00`).getDay();
+  const paused = isPlanPaused(state, date);
   return state.personalHabits
     .filter(
       (habit) =>
         habit.active && inHabitPeriod(habit, date) && habit.days.includes(day),
     )
-    .map((habit) => {
+    .flatMap((habit) => {
       const entry = state.personalEntries.find(
-        (entry) => entry.habitId === habit.id && entry.date === date,
+        (entry) => entry.habitId === habit.id && entry.date === date && date <= asOf,
       );
       const target = entry?.target ?? habit.target;
       const value = entry?.value ?? 0;
-      const weekly = weeklyProgress(state, habit.id, date);
-      return {
+      const weekly = weeklyProgress(state, habit.id, date, asOf);
+      const done = value >= target;
+      if (!done && (paused || weekly?.met)) return [];
+      const weeklyTarget = weekly?.target ??
+        (date > asOf ? habit.weeklyDays : null);
+      return [{
         personal: true as const,
         id: `${date}:${habit.id}`,
         habitId: habit.id,
@@ -89,16 +98,11 @@ export function personalTasks(state: AppState, date: string): PersonalTask[] {
         time: habit.time,
         target,
         unit: entry?.unit ?? habit.unit,
-        status: value >= target ? ("done" as const) : ("pending" as const),
+        status: done ? ("done" as const) : ("pending" as const),
         value,
         cue: habit.cue,
-        weeklyTarget: weekly?.target,
-      };
-    })
-    .filter((task) => {
-      if (isPlanPaused(state, date)) return task.status === "done";
-      const weekly = weeklyProgress(state, task.habitId, date);
-      return !weekly?.met || task.status === "done";
+        weeklyTarget: weeklyTarget ?? undefined,
+      }];
     })
     .sort((a, b) => a.time.localeCompare(b.time));
 }
