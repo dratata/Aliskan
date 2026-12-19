@@ -251,3 +251,26 @@ test("süreli plan biter, çizelge korunur ve süre kaldırılabilir", async ({p
   await nav(page,"Bugün");
   await expect(page.locator(".weekly-personal-goal")).toContainText("1 / 3 gün");
 });
+
+test("kişisel karttan plansız geçmiş güne kayıt ve eski döneme geçiş", async ({page}) => {
+  await page.setViewportSize({width:320,height:800});
+  await setup(page);
+  await addHabit(page,false);
+  await nav(page,"Alışkanlıklar");
+  const card = page.locator(".personal-habit");
+  await card.getByRole("button",{name:"Düzenle",exact:true}).click();
+  await page.getByLabel("Başlangıç tarihi",{exact:true}).fill("2026-07-01");
+  await saveHabit(page);
+  await card.getByRole("button",{name:"Kayıt gir",exact:true}).click();
+  await page.getByLabel("Kişisel kayıt tarihi").fill("2026-08-25");
+  await page.getByLabel("Günlük toplam (sayfa)").fill("5");
+  await saveAmount(page);
+  await card.getByRole("button",{name:"İlerlemem",exact:true}).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"Önceki 8 hafta"}).click();
+  await expect(dialog.locator(".history-weeks")).toContainText("1 gün");
+  await expect(dialog.getByRole("button",{name:"Önceki 8 hafta"})).toBeDisabled();
+  await dialog.getByRole("button",{name:"Sonraki 8 hafta"}).click();
+  await expect(dialog.getByRole("button",{name:"Sonraki 8 hafta"})).toBeDisabled();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

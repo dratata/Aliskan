@@ -1,4 +1,6 @@
 import { useStore } from "../app/Store";
+import { useState } from "react";
+import { Button } from "../components/UI";
 import { habitHistory } from "../domain/habitHistory";
 import type { PersonalHabit } from "../domain/types";
 
@@ -6,11 +8,16 @@ const shortDate = (date:string) => new Date(date+"T12:00").toLocaleDateString("t
 
 export function HabitHistory({habit,today}:{habit:PersonalHabit;today:string}) {
   const {state} = useStore();
-  const {weeks,recent,previous,total,comparable} = habitHistory(state,habit,today);
+  const [periodsBack, setPeriodsBack] = useState(0);
+  const {weeks,recent,previous,total,comparable,hasEarlierEntries} = habitHistory(state,habit,today,periodsBack);
   const diff = recent - previous;
   return <section className="stack habit-history" aria-label="Kişisel ilerleme">
-    <div className="month-totals">
-      <span className="eyebrow">SON 28 GÜN</span>
+    <div className="button-row" role="group" aria-label="İlerleme dönemi">
+      <Button variant="secondary" disabled={!hasEarlierEntries} onClick={() => setPeriodsBack(n => n+1)}>Önceki 8 hafta</Button>
+      <Button variant="secondary" disabled={periodsBack === 0} onClick={() => setPeriodsBack(n => n-1)}>Sonraki 8 hafta</Button>
+    </div>
+    <div className="month-totals" aria-live="polite">
+      <span className="eyebrow">{shortDate(weeks[4].first)} – {shortDate(weeks[7].last)} {weeks[7].last.slice(0,4)}</span>
       <h2>{recent} gün hedefe ulaştın</h2>
       <p>{!weeks.slice(4).some(w => w.recorded)
         ? "Bu dönemde henüz kayıt yok."
@@ -18,7 +25,7 @@ export function HabitHistory({habit,today}:{habit:PersonalHabit;today:string}) {
         ? "Önceki 28 günde " + previous + " gün. " + (diff ? Math.abs(diff) + " gün " + (diff > 0 ? "artış" : "azalış") + " var." : "İki dönem eşit.")
         : "Önceki 28 günde karşılaştırılacak kayıt yok."}</p>
     </div>
-    <h3>Son 8 haftada hedefe ulaştığın günler</h3>
+    <h3>8 haftada hedefe ulaştığın günler</h3>
     {habit.endDate && habit.endDate < today && <p>Dönem alışkanlığın bitiş tarihinde sona eriyor.</p>}
     <div className="history-weeks">
       {weeks.map((w,i) => <div key={w.first}>

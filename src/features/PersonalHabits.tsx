@@ -6,6 +6,7 @@ import { Button, Card, Field, Modal, SectionTitle } from "../components/UI";
 import { localDate, shiftDate } from "../domain/dates";
 import { useLocalDay } from "../platform/day";
 import { HabitHistory } from "./HabitHistory";
+import { PersonalLog } from "./PersonalLog";
 import { personalUnits, type PersonalHabit } from "../domain/types";
 
 const days = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
@@ -38,6 +39,7 @@ export function PersonalHabits() {
   const active = state.personalHabits.filter(h => h.active && (!h.endDate || h.endDate >= today));
   const ended = state.personalHabits.filter(h => h.active && h.endDate && h.endDate < today);
   const [history, setHistory] = useState("");
+  const [logging, setLogging] = useState<PersonalHabit | null>(null);
   const chosen = state.personalHabits.find(h => h.id === history);
   const archived = state.personalHabits.filter((habit) => !habit.active);
   const render = (habit: PersonalHabit) => (
@@ -62,6 +64,9 @@ export function PersonalHabits() {
         {habit.endDate < today ? "Sona erdi" : "Son gün"} · {new Date(habit.endDate+"T12:00").toLocaleDateString("tr-TR",{dateStyle:"long"})}
       </p>}
       <div className="button-row">
+        {habit.startDate <= today && (
+          <Button variant="secondary" onClick={() => setLogging(habit)}>Kayıt gir</Button>
+        )}
         <Button variant="secondary" onClick={() => setHistory(habit.id)}>İlerlemem</Button>
         <Button variant="secondary" onClick={() => setEditing(habit)}>
           Düzenle
@@ -131,6 +136,16 @@ export function PersonalHabits() {
       )}
       {active.length > 0 && (
         <div className="habit-list personal-list">{active.map(render)}</div>
+      )}
+      {logging && (
+        <Modal title="Kişisel alışkanlık kaydı" onClose={() => setLogging(null)}>
+          <PersonalLog habitId={logging.id} initialDate={logging.endDate && logging.endDate < today ? logging.endDate : today}
+            onSaved={() => {
+              setLogging(null);
+              setMessage("Kişisel kaydın güncellendi.");
+            }}
+          />
+        </Modal>
       )}
       {chosen && <Modal title={chosen.title} onClose={() => setHistory("")}>
         <HabitHistory habit={chosen} today={today}/>
