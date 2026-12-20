@@ -92,3 +92,32 @@ test("öğün enerjisi kcal olarak saklanır ve düzenlenir", async ({page}) => 
   await page.getByRole("button", {name:"Kaydı güncelle"}).click();
   await expect(page.getByText(/475 kcal/)).toBeVisible();
 });
+
+test("dar mobilde sayaçsız çalışma bugün ve geçmişe kaydedilir", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install({ time: new Date(2026, 11, 12, 21, 15) });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Küçük bir adımla başlayalım/ }).click();
+  const nav = page.getByRole("navigation", { name: "Ana navigasyon" });
+  await nav.getByRole("button", { name: "Başlat", exact: true }).click();
+  await page.locator(".start-card").filter({ hasText: "Odaklan" }).click();
+  const dialog = page.getByRole("dialog");
+  const open = () => dialog.getByRole("button", { name: "Sayaçsız çalışma kaydı" }).click();
+  await open();
+  await expect(dialog.getByRole("button", { name: "Çalışma süresini kaydet" })).toBeDisabled();
+  await dialog.getByRole("group", { name: "Hazır süreler" }).getByRole("button", { name: "10 dk" }).click();
+  await dialog.getByLabel("Kaydın konusu (isteğe bağlı)").fill("Ders notu");
+  await dialog.getByRole("button", { name: "Çalışma süresini kaydet" }).click();
+  await expect(dialog.locator(".study-total")).toContainText("10 / 10 dk");
+  await expect(dialog.getByText("Ders notu", { exact: true })).toBeVisible();
+  await open();
+  await dialog.getByLabel("Çalışma tarihi").fill("2026-12-11");
+  await dialog.getByLabel("Net çalışma süresi (dk)").fill("7");
+  await dialog.getByRole("button", { name: "Çalışma süresini kaydet" }).click();
+  await expect(dialog.locator(".study-total")).toContainText("10 / 10 dk");
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await dialog.getByRole("button", { name: "Kapat", exact: true }).click();
+  await nav.getByRole("button", { name: "Profil", exact: true }).click();
+  await page.getByRole("button", { name: "Kayıtlarımı aç" }).click();
+  await expect(page.getByText("Çalışma · 7 dk")).toBeVisible();
+});

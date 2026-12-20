@@ -5,8 +5,26 @@ import { dailyTasks } from "../src/domain/tasks";
 import { chartData } from "../src/domain/analytics";
 import { proposeAdaptation } from "../src/domain/adaptation";
 import { localDate, shiftDate } from "../src/domain/dates";
+import { addStudyRecord } from "../src/domain/studyLog";
 
 const date = localDate(), at = new Date().toISOString(), source = "manual" as const;
+
+it("sayaçsız kayıt bugünkü gerçek hedefe katkı verir, geçmiş planı yeniden yazmaz", () => {
+  const state = createInitialState();
+  const habit = state.habits.find(h => h.id === "study")!;
+  habit.active = true;
+  habit.days = [0, 1, 2, 3, 4, 5, 6];
+  const input = { id: "manual-study", date, minutes: habit.target, topic: "Okuma" };
+  const past = addStudyRecord(state, { ...input, id: "past", date: shiftDate(date, -1) }, date);
+  expect(past.taskStates).toEqual(state.taskStates);
+  const logged = addStudyRecord(past, input, date);
+  expect(logged.events.at(-1)?.data).toEqual({
+    topic: "Okuma", habitId: "study", enteredDuration: true,
+  });
+  expect(dailyTasks(logged, date).find(t => t.habitId === "study")?.status).toBe("done");
+  expect(addStudyRecord(logged, input, date)).toBe(logged);
+  expect(() => addStudyRecord(state, { ...input, date: shiftDate(date, 1) }, date)).toThrow();
+});
 
 it("ayrı girilen enerji ve stresi erteleme kaydı silmez", () => {
   const s = createInitialState();

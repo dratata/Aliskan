@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { BookOpen, Check, Play, Coffee } from "lucide-react";
 import { useStore } from "../app/Store";
 import { localDate, formatTime } from "../domain/dates";
+import { useLocalDay } from "../platform/day";
 import { StudyTopics } from "./StudyTopics";
 import { findTimer, resetTimer } from "../domain/timers";
 import { studyTopics } from "../domain/studyTopics";
@@ -13,7 +14,8 @@ import { studyPlan } from "../domain/adaptation";
 import type { TimerState } from "../domain/types";
 import { Timer } from "../components/Timer";
 import { Card, Field, Button, Empty } from "../components/UI";
-import { dailyTasks, completeTask } from "../domain/tasks";
+import { addStudyRecord } from "../domain/studyLog";
+import { StudyLogForm } from "./StudyLogForm";
 export function Study({
   sessionId,
   initialBreak = false,
@@ -23,10 +25,10 @@ export function Study({
   initialBreak?: boolean;
   initialMinutes?: number;
 }) {
-  const { state, addEvent, update } = useStore(),
+  const { state, update } = useStore(),
     studyTimer = findTimer(state, "study", "study", ""),
     h = state.habits.find((h) => h.id === "study")!,
-    today = localDate(),
+    today = useLocalDay(),
     records = state.events.filter(
       (e) => e.type === "study" && e.date === today,
     ),
@@ -39,6 +41,8 @@ export function Study({
     [duration, setDuration] = useState(initialMinutes),
     [breakMode, setBreakMode] = useState(initialBreak),
     [focus, setFocus] = useState(false),
+    [logOpen, setLogOpen] = useState(false),
+    [logMessage, setLogMessage] = useState(""),
     [topicsOpen, setTopicsOpen] = useState(false),
     [breakMinutes, setBreakMinutes] = useState(3);
   useEffect(() => {
@@ -61,26 +65,13 @@ export function Study({
   const save = async (timer: TimerState) => {
     const value = (timer.total - timer.remaining) / 60;
     if (value <= 0) return false;
-    const id = await addEvent(
-      "study",
-      value,
-      { topic: timer.topic, habitId: "study", sessionTotal: timer.total / 60 },
-      timer.date,
-      "manual",
-      timer.id,
-    );
-    if (!id) return false;
+    const saved = await update(s => addStudyRecord(s, {
+      id: timer.id, minutes: value, topic: timer.topic, date: timer.date,
+      timerMinutes: timer.total / 60,
+    }, localDate()));
+    if (!saved) return false;
     resetDuration();
     setFocus(false);
-    await update((s) => {
-      const actual = s.events
-        .filter((e) => e.type === "study" && e.date === timer.date)
-        .reduce((a, e) => a + e.value, 0);
-      const task = dailyTasks(s, timer.date).find((t) => t.habitId === "study");
-      return task && actual >= h.target
-        ? completeTask(s, task, "done", undefined, true)
-        : s;
-    });
     return true;
   };
   return (
@@ -214,7 +205,22 @@ export function Study({
           {breakMode ? <BookOpen size={17} /> : <Coffee size={17} />}{" "}
           {breakMode ? "Çalışmaya dön" : "2–5 dakika mola"}
         </Button>
+        {!focus && !breakMode && (
+          <Button variant="ghost" onClick={() => {
+            setLogOpen(!logOpen);
+            setLogMessage("");
+          }}>
+            {logOpen ? "Kayıt formunu kapat" : "Sayaçsız çalışma kaydı"}
+          </Button>
+        )}
       </div>
+      {!focus && !breakMode && logOpen && <Card>
+        <StudyLogForm topic={topic} onSaved={() => {
+          setLogOpen(false);
+          setLogMessage("Çalışma süren seçtiğin güne kaydedildi.");
+        }} />
+      </Card>}
+      {logMessage && <p role="status" className="success-note">{logMessage}</p>}
       <Card className="study-total">
         <div>
           <span className="eyebrow">BUGÜNKÜ NET ÇALIŞMAN</span>
@@ -257,7 +263,7 @@ export function Study({
                 <span className="record-dot sage" />
                 <div>
                   <strong>{String(e.data.topic || "Serbest çalışma")}</strong>
-                  <small>{formatTime(e.at)}</small>
+                  <small>{formatTime(e.at)}{e.data.enteredDuration === true ? " · Elle girildi" : ""}</small>
                 </div>
                 <b>{Math.round(e.value * 10) / 10} dk</b>
               </div>
