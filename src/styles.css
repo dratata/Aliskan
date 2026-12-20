@@ -206,3 +206,22 @@
 .habit-break-control .button-row { flex-wrap: wrap; }
 .habit-break-control .button { min-height: 44px; }
 .upcoming-details .scoped-breaks li { grid-template-columns: 1.5em minmax(0, 1fr); color: var(--green); }
+
+.personal-undo {
+  position: fixed;
+  z-index: 39;
+  inset-inline-end: 20px;
+  bottom: 20px;
+  width: min(360px, calc(100% - 24px));
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--green);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px #0003;
+  overflow-wrap: anywhere;
+}
+.personal-undo .button-row { flex-wrap: wrap; margin-top: 6px; }
+.personal-undo .button { min-height: 44px; }
+@media (max-width: 760px) {
+  .personal-undo { inset-inline-end: 12px; bottom: calc(82px + env(safe-area-inset-bottom)); }
+}

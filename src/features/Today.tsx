@@ -9,7 +9,7 @@ import {
   CalendarDays,
   Leaf,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocalDay, useLocalClock } from "../platform/day";
 import { useStore } from "../app/Store";
 import { dailyTasks, completeTask, nextTask } from "../domain/tasks";
@@ -32,7 +32,10 @@ import {
 } from "../components/UI";
 import { Plant } from "../components/Illustration";
 import { TaskProgress } from "../components/TaskProgress";
-import { inHabitPeriod, personalTasks, weeklyProgress, type PersonalTask } from "../domain/personal";
+import {
+  canUndoPersonal, inHabitPeriod, personalTasks, recordPersonal,
+  undoPersonalRecord, weeklyProgress, type PersonalTask, type PersonalUndo,
+} from "../domain/personal";
 import { PersonalLog, PersonalTaskCard } from "./PersonalLog";
 import { ReflectionCard } from "./Reflection";
 import { PlanBreakControl } from "./PlanBreak";
@@ -76,6 +79,62 @@ export function Today({
     (clockMinutes(state.profile.childAwakeEnd) - clockMinutes(time) + 1440) % 1440 < remainingActivity(selected, state.events)
   );
   const paused = isPlanPaused(state, today);
+  const [personalFeedback, setPersonalFeedback] = useState<{
+    date: string;
+    text: string;
+    undo?: PersonalUndo;
+  } | null>(null);
+  const [personalBusy, setPersonalBusy] = useState(false);
+  const personalLock = useRef(false);
+  const feedback = personalFeedback?.date === today ? personalFeedback : null;
+  const undo = feedback?.undo;
+  const canUndo = undo && canUndoPersonal(state, undo);
+
+  async function quickLogPersonal(task: PersonalTask, reachTarget: boolean) {
+    if (personalLock.current) return;
+    personalLock.current = true;
+    setPersonalBusy(true);
+    let snapshot: PersonalUndo | undefined;
+    const saved = await update(s => {
+      const id = `${task.date}:${task.habitId}`;
+      const before = s.personalEntries.find(entry => entry.id === id);
+      if (reachTarget && before && before.value >= before.target) return s;
+      const next = recordPersonal(s, task.habitId, task.date,
+        reachTarget ? { reachTarget: true } : { increment: 1 });
+      const after = next.personalEntries.find(entry => entry.id === id);
+      if (after) snapshot = { before, after };
+      return next;
+    });
+    if (saved && snapshot) {
+      setPersonalFeedback({
+        date: task.date,
+        text: reachTarget ? `${task.title}: günlük hedef tamamlandı.` : `${task.title}: +1 ${task.unit} kaydedildi.`,
+        undo: snapshot,
+      });
+    }
+    personalLock.current = false;
+    setPersonalBusy(false);
+  }
+
+  async function undoQuickLog(snapshot: PersonalUndo) {
+    if (personalLock.current) return;
+    personalLock.current = true;
+    setPersonalBusy(true);
+    let changed = false;
+    const saved = await update(s => {
+      const next = undoPersonalRecord(s, snapshot);
+      changed = next !== s;
+      return next;
+    });
+    if (saved) {
+      setPersonalFeedback({
+        date: snapshot.after.date,
+        text: changed ? "Kişisel kayıt geri alındı." : "Kayıt daha sonra değiştirildi. Son düzenleme korundu.",
+      });
+    }
+    personalLock.current = false;
+    setPersonalBusy(false);
+  }
   const weeklyComplete = state.personalHabits.some((habit) => habit.active && inHabitPeriod(habit, today) && weeklyProgress(state, habit.id, today)?.met);
   const proposals = paused ? [] : proposeAdaptation(state),
     view = state.settings.planView,
@@ -289,6 +348,8 @@ export function Today({
               <PersonalTaskCard
                 key={task.id}
                 task={task}
+                busy={personalBusy}
+                quickLog={reachTarget => void quickLogPersonal(task, reachTarget)}
                 edit={() => setPersonalSelected(task)}
               />
             ) : (
@@ -435,6 +496,16 @@ export function Today({
         </div>
       )}
       <ReflectionCard date={today} />
+      {feedback && (
+        <div className="personal-undo">
+          <p role="status">{undo && !canUndo ? "Kayıt daha sonra değiştirildi. Son düzenleme korundu." : feedback.text}</p>
+          <div className="button-row">
+            {canUndo && <Button variant="secondary" disabled={personalBusy}
+              onClick={() => void undoQuickLog(undo)}>Kişisel kaydı geri al</Button>}
+            <Button variant="ghost" onClick={() => setPersonalFeedback(null)}>Bildirimi kapat</Button>
+          </div>
+        </div>
+      )}
       <BackupReminder />
       {view !== "focus" && (
         <Card className="coach-note">

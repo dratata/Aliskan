@@ -322,3 +322,21 @@ test("tek alışkanlığa ara verilir ve diğer adımlar kalır", async ({page})
   await nav(page,"Bugün");
   await expect(page.locator(".personal-task")).toBeVisible();
 });
+
+test("hızlı tamamlama geri alındığında kart ve önceki not geri gelir", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await setup(page);
+  await addHabit(page, false);
+  await page.getByRole("button", { name: "Kitap oku kaydını düzenle" }).click();
+  await page.getByLabel("Günlük toplam (sayfa)").fill("2");
+  await page.getByLabel("Alışkanlık notu (isteğe bağlı)").fill("İlk iki sayfa");
+  await saveAmount(page);
+  await page.getByRole("button", { name: "5 sayfa hedefine tamamla" }).click();
+  await expect(page.locator(".personal-task")).toHaveCount(0);
+  await page.getByRole("button", { name: "Kişisel kaydı geri al" }).click();
+  await expect(page.locator(".personal-task")).toContainText("2 / 5 sayfa");
+  await expect(page.getByText("Kişisel kayıt geri alındı.")).toBeVisible();
+  await page.getByRole("button", { name: "Bildirimi kapat" }).click();
+  await page.getByRole("button", { name: "Kitap oku kaydını düzenle" }).click();
+  await expect(page.getByLabel("Alışkanlık notu (isteğe bağlı)")).toHaveValue("İlk iki sayfa");
+});

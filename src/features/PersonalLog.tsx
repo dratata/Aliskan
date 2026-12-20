@@ -9,13 +9,14 @@ import { useLocalDay } from "../platform/day";
 export function PersonalTaskCard({
   task,
   edit,
+  quickLog,
+  busy,
 }: {
   task: PersonalTask;
   edit: () => void;
+  quickLog: (reachTarget: boolean) => void;
+  busy: boolean;
 }) {
-  const { update } = useStore();
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   const percent = Math.min(100, Math.round((task.value / task.target) * 100));
   return (
     <div className={`task-row personal-task ${task.status}`}>
@@ -62,26 +63,12 @@ export function PersonalTaskCard({
         <div className="task-footer">
           <button
             disabled={busy || task.value + 1 > 100000}
-            onClick={async () => {
-              setBusy(true);
-              if (
-                await update((s) =>
-                  recordPersonal(s, task.habitId, task.date, { increment: 1 }),
-                )
-              )
-                setMessage(`1 ${task.unit} eklendi.`);
-              setBusy(false);
-            }}
+            onClick={() => quickLog(false)}
           >
             {busy ? "Kaydediliyor…" : `+1 ${task.unit} kaydet`}
           </button>
           {task.target > task.value && task.target - task.value !== 1 && (
-            <button disabled={busy} onClick={async () => {
-              setBusy(true);
-              if (await update(s => recordPersonal(s, task.habitId, task.date, { reachTarget: true })))
-                setMessage("Günlük hedefe ulaştın.");
-              setBusy(false);
-            }}>
+            <button disabled={busy} onClick={() => quickLog(true)}>
               {task.target.toLocaleString("tr-TR")} {task.unit} hedefine tamamla
             </button>
           )}
@@ -89,11 +76,6 @@ export function PersonalTaskCard({
             Miktar / not
           </button>
         </div>
-        {message && (
-          <p className="personal-feedback" role="status">
-            {message}
-          </p>
-        )}
       </div>
     </div>
   );

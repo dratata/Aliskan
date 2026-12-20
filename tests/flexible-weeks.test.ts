@@ -4,6 +4,7 @@ import { personalHabitSchema } from "../src/domain/types";
 import {
   personalTasks,
   recordPersonal,
+  undoPersonalRecord,
   weeklyProgress,
 } from "../src/domain/personal";
 import { completeTask, dailyTasks } from "../src/domain/tasks";
@@ -48,6 +49,21 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 9, 28, 12));
 });
 afterEach(() => vi.useRealTimers());
+
+it("hızlı kaydı geri alırken önceki notu korur ve sonraki düzenlemeyi ezmez", () => {
+  const original = setup();
+  const created = recordPersonal(original, id, date, { increment: 1 });
+  const newRecord = { before: undefined, after: created.personalEntries[0] };
+  expect(undoPersonalRecord(created, newRecord).personalEntries).toEqual([]);
+
+  const withNote = recordPersonal(original, id, date, { value: 2, note: "İlk not" });
+  const completed = recordPersonal(withNote, id, date, { reachTarget: true });
+  const snapshot = { before: withNote.personalEntries[0], after: completed.personalEntries[0] };
+  expect(undoPersonalRecord(completed, snapshot).personalEntries)
+    .toEqual(withNote.personalEntries);
+  const changed = recordPersonal(completed, id, date, { note: "Diğer sekme" });
+  expect(undoPersonalRecord(changed, snapshot)).toBe(changed);
+});
 
 it("tek alışkanlık molası diğer planları etkilemez ve geçmişi korur", () => {
   let state = setup();

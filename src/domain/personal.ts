@@ -2,6 +2,7 @@ import {
   personalEntrySchema,
   type AppState,
   type PersonalHabit,
+  type PersonalEntry,
 } from "./types";
 import { localDate, shiftDate, weekStart } from "./dates";
 import { isPlanPaused } from "./breaks";
@@ -159,5 +160,25 @@ export function recordPersonal(
       ...state.personalEntries.filter((item) => item.id !== entry.id),
       entry,
     ],
+  };
+}
+
+export type PersonalUndo = {
+  before: PersonalEntry | undefined;
+  after: PersonalEntry;
+};
+
+export function canUndoPersonal(state: AppState, undo: PersonalUndo) {
+  const current = state.personalEntries.find(entry => entry.id === undo.after.id);
+  return JSON.stringify(current) === JSON.stringify(undo.after);
+}
+
+export function undoPersonalRecord(state: AppState, undo: PersonalUndo): AppState {
+  if (!canUndoPersonal(state, undo)) return state;
+  return {
+    ...state,
+    personalEntries: state.personalEntries.flatMap(entry =>
+      entry.id === undo.after.id ? (undo.before ? [undo.before] : []) : [entry],
+    ),
   };
 }
