@@ -4,6 +4,7 @@ import { Card, HabitIcon, Button, Modal, Field } from "../components/UI";
 import type { Habit } from "../domain/types";
 import { clockMinutes } from "../domain/dates";
 import { PersonalHabits } from "./PersonalHabits";
+import { PlanBreakControl } from "./PlanBreak";
 import { SectionTitle } from "../components/UI";
 export function Habits() {
   const { state, update } = useStore(),
@@ -72,6 +73,7 @@ export function Habits() {
                 Hedef ve saatleri düzenle
               </button>
             </div>
+            {h.active && <PlanBreakControl habit={h} />}
           </Card>
         ))}
       </div>

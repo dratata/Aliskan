@@ -88,7 +88,7 @@ export function WeeklyGoals() {
               </p>}
             </div>
           )}
-          {!isPlanPaused(state, today) && (
+          {!isPlanPaused(state, today, habit.id) && (
             <Button variant="secondary" onClick={() => setEditing(habit.id)}>
               Bugünün kaydını aç
             </Button>

@@ -64,6 +64,13 @@ function DayPicker({ today }: { today: string }) {
             ))}
           </ul>
         )}
+        {selected.habitBreaks.length > 0 && (
+          <ul className="scoped-breaks" aria-label="Moladaki alışkanlıklar">
+            {selected.habitBreaks.map(habit => (
+              <li key={habit.id}><span aria-hidden="true">Ⅱ</span><span>{habit.title} · Molada</span></li>
+            ))}
+          </ul>
+        )}
       </div>
       <p className="help">Önizleme güncel ayarlarına göre hazırlanır. Haftalık hedef tamamlanınca sonraki adımlar plandan kalkar.</p>
     </div>

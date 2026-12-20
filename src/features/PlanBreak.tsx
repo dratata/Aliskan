@@ -6,32 +6,32 @@ import { useLocalDay } from "../platform/day";
 import { shiftDate, dateLabel } from "../domain/dates";
 import {
   endPlanBreak,
-  isPlanPaused,
   schedulePlanBreak,
 } from "../domain/breaks";
 
-export function PlanBreakControl() {
+export function PlanBreakControl({ habit }: { habit?: { id: string; title: string } } = {}) {
   const { state, update } = useStore();
   const today = useLocalDay();
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
   const range = state.planBreaks
-    .filter((range) => range.end >= today)
+    .filter((range) => range.habitId === habit?.id && range.end >= today)
     .sort((a, b) => a.start.localeCompare(b.start))[0];
-  const paused = isPlanPaused(state, today);
+  const paused = !!range && range.start <= today;
   const [busy, setBusy] = useState(false);
   return (
     <>
       <section
-        className={`plan-break-control ${paused ? "on-break" : ""}`}
-        aria-label="Planlı mola"
+        className={`plan-break-control ${habit ? "habit-break-control" : ""} ${range ? "has-break" : ""} ${paused ? "on-break" : ""}`}
+        aria-label={habit ? `${habit.title} için mola` : "Planlı mola"}
       >
+        {(!habit || range) && (
         <div>
           <PauseCircle size={20} />
           <div>
             <strong>
               {paused
-                ? "Planın bugün molada"
+                ? habit ? "Bu alışkanlık bugün molada" : "Planın bugün molada"
                 : range
                   ? "Bir molan planlandı"
                   : "Ara vermek de planın bir parçası"}
@@ -43,9 +43,10 @@ export function PlanBreakControl() {
             )}
           </div>
         </div>
+        )}
         <div className="button-row">
           <Button variant="ghost" onClick={() => setEditing(true)}>
-            {range ? "Mola tarihlerini düzenle" : "Planlı mola ekle"}
+            {range ? "Mola tarihlerini düzenle" : habit ? "Ara ver" : "Planlı mola ekle"}
           </Button>
           {range && (
             <Button
@@ -53,10 +54,10 @@ export function PlanBreakControl() {
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
-                if (await update((s) => endPlanBreak(s, today)))
+                if (await update((s) => endPlanBreak(s, today, habit?.id)))
                   setMessage(
                     paused
-                      ? "Günlük planına bugün devam edebilirsin."
+                      ? habit ? "Bu alışkanlığın molası sona erdi." : "Günlük planına bugün devam edebilirsin."
                       : "Gelecek mola iptal edildi.",
                   );
                 setBusy(false);
@@ -66,7 +67,7 @@ export function PlanBreakControl() {
             </Button>
           )}
         </div>
-        {paused && (
+        {paused && !habit && (
           <p className="help">
             Bekleyen günlük adımlar ve hatırlatmalar dinleniyor. Kayıtların
             korunur; rehberleri istersen Başlat ekranından açabilirsin.
@@ -79,8 +80,9 @@ export function PlanBreakControl() {
         </p>
       )}
       {editing && (
-        <Modal title="Planlı mola" onClose={() => setEditing(false)}>
+        <Modal title={habit ? `${habit.title} için mola` : "Planlı mola"} onClose={() => setEditing(false)}>
           <BreakForm
+            habitId={habit?.id}
             initialStart={
               range?.start && range.start > today ? range.start : today
             }
@@ -97,10 +99,12 @@ export function PlanBreakControl() {
 }
 
 function BreakForm({
+  habitId,
   initialStart,
   initialEnd,
   onSaved,
 }: {
+  habitId?: string;
   initialStart: string;
   initialEnd: string;
   onSaved: () => void;
@@ -120,7 +124,7 @@ function BreakForm({
         setBusy(true);
         setError("");
         const saved = await update((s) =>
-          schedulePlanBreak(s, start, end, today),
+          schedulePlanBreak(s, start, end, today, habitId),
         );
         setBusy(false);
         if (saved) onSaved();
@@ -152,7 +156,9 @@ function BreakForm({
         />
       </Field>
       <p className="help">
-        Bu tarihlerde bekleyen plan ve açık uygulama hatırlatmaları gösterilmez.
+        {habitId
+          ? "Bu tarihlerde yalnızca bu alışkanlığın bekleyen adımları ve hatırlatmaları durur."
+          : "Bu tarihlerde bekleyen plan ve açık uygulama hatırlatmaları gösterilmez."}
         Hiçbir adım otomatik tamamlandı veya başarısız sayılmaz. Bitiş
         tarihinden sonraki gün normal planın geri gelir. Açık zamanlayıcını
         ayrıca duraklatabilirsin.

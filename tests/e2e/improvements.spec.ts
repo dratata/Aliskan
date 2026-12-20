@@ -51,7 +51,7 @@ test("egzersiz plan süresi otomatik yazılmaz, gerçek süre onaylanır", async
 }) => {
   await setup(page);
   await page
-    .getByRole("heading", { name: "Öğle hareketi", exact: true })
+    .getByRole("heading", { name: "Öğle hareketi", exact: true, level: 3 })
     .click();
   for (let i = 0; i < 5; i++) {
     await page
@@ -101,7 +101,7 @@ test("tarayıcı geri eylemi rehberi kapatır ve videolar odak sırasındadır",
 }) => {
   await setup(page);
   await page
-    .getByRole("heading", { name: "Öğle hareketi", exact: true })
+    .getByRole("heading", { name: "Öğle hareketi", exact: true, level: 3 })
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("link", { name: "Videoyu kaynakta izle" }).focus();

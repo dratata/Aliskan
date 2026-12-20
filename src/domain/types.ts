@@ -272,6 +272,7 @@ export const stateSchema = z.object({
       z
         .object({
           id: z.string().min(1),
+          habitId: z.union([z.enum(habitIds), personalHabitSchema.shape.id]).optional(),
           start: dateSchema,
           end: dateSchema,
         })

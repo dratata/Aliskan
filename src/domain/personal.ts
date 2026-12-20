@@ -72,7 +72,6 @@ export function personalTasks(
   asOf = localDate(),
 ): PersonalTask[] {
   const day = new Date(`${date}T12:00`).getDay();
-  const paused = isPlanPaused(state, date);
   return state.personalHabits
     .filter(
       (habit) =>
@@ -86,7 +85,7 @@ export function personalTasks(
       const value = entry?.value ?? 0;
       const weekly = weeklyProgress(state, habit.id, date, asOf);
       const done = value >= target;
-      if (!done && (paused || weekly?.met)) return [];
+      if (!done && (isPlanPaused(state, date, habit.id) || weekly?.met)) return [];
       const weeklyTarget = weekly?.target ??
         (date > asOf ? habit.weeklyDays : null);
       return [{

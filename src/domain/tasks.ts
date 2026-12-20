@@ -29,7 +29,7 @@ export function dailyTasks(state: AppState, date: string): Task[] {
         status: saved?.status ?? "pending",
       } as Task;
     })
-    .filter((task) => !isPlanPaused(state, date) || task.status === "done")
+    .filter((task) => !isPlanPaused(state, date, task.habitId) || task.status === "done")
     .sort((a, b) => a.time.localeCompare(b.time));
 }
 export function completeTask(

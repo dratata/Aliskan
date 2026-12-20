@@ -49,6 +49,28 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+it("tek alışkanlık molası diğer planları etkilemez ve geçmişi korur", () => {
+  let state = setup();
+  state.habits = state.habits.map(h => ({ ...h, active: h.id === "study" }));
+  const now = new Date(2026, 9, 28, 12, 5);
+  expect(nextReminder(state, now, new Set())?.habitId).toBe(id);
+  state = schedulePlanBreak(state, date, "2026-10-30", date, id);
+  expect(isPlanPaused(state, date)).toBe(false);
+  expect(personalTasks(state, date)).toHaveLength(0);
+  expect(dailyTasks(state, date).some(t => t.habitId === "study")).toBe(true);
+  expect(nextReminder(state, now, new Set())?.habitId).not.toBe(id);
+  expect(upcomingPlan(state, date)[0].habitBreaks.map(h => h.id)).toEqual([id]);
+  expect(dayActivity(state, date, id).paused).toBe(true);
+  expect(dayActivity(state, date).paused).toBe(false);
+  state = schedulePlanBreak(state, "2026-10-30", "2026-11-01", date);
+  state = endPlanBreak(state, "2026-10-29", id);
+  expect(isPlanPaused(state, date, id)).toBe(true);
+  expect(isPlanPaused(state, "2026-10-29", id)).toBe(false);
+  expect(isPlanPaused(state, "2026-10-30")).toBe(true);
+  expect(validateBackup(JSON.parse(JSON.stringify(state))).planBreaks)
+    .toEqual(state.planBreaks);
+});
+
 describe("yaklaşan plan", () => {
   it("molayı, bitiş tarihini ve tamamlanmış haftalık hedefi önizlemeye yansıtır", () => {
     let state = setup();

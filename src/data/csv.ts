@@ -23,7 +23,10 @@ export function recordsCsv(state: AppState): string {
     ...state.planBreaks.map((range) => [
       range.start,
       "Planlı mola",
-      "Bütün günlük plan",
+      range.habitId
+        ? state.habits.find(h => h.id === range.habitId)?.title ??
+          state.personalHabits.find(h => h.id === range.habitId)?.title ?? range.habitId
+        : "Bütün günlük plan",
       "",
       "",
       range.end,

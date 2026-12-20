@@ -298,3 +298,27 @@ test("yaklaşan plan ve haftalık kart uygun günleri molaya göre gösterir", a
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Önümüzdeki 7 gün" })).toBeFocused();
 });
+
+test("tek alışkanlığa ara verilir ve diğer adımlar kalır", async ({page}) => {
+  await page.setViewportSize({width:320,height:800});
+  await setup(page);
+  await addHabit(page);
+  await nav(page,"Alışkanlıklar");
+  const control = page.getByRole("region",{name:"Kitap oku için mola", exact:true});
+  await control.getByRole("button",{name:"Ara ver", exact:true}).click();
+  const dialog = page.getByRole("dialog",{name:"Kitap oku için mola"});
+  await dialog.getByRole("button",{name:"Molayı kaydet", exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(control).toContainText("Bu alışkanlık bugün molada");
+  await nav(page,"Bugün");
+  await expect(page.locator(".personal-task")).toHaveCount(0);
+  await expect(page.locator(".task-row").first()).toBeVisible();
+  await expect(page.locator(".weekly-personal-goal")).toContainText("Bu hafta planda 2 uygun gün var");
+  await page.getByRole("button",{name:"Önümüzdeki 7 gün"}).click();
+  await expect(page.getByRole("list",{name:"Moladaki alışkanlıklar"})).toContainText("Kitap oku");
+  await page.keyboard.press("Escape");
+  await nav(page,"Alışkanlıklar");
+  await control.getByRole("button",{name:"Bugün devam et", exact:true}).click();
+  await nav(page,"Bugün");
+  await expect(page.locator(".personal-task")).toBeVisible();
+});

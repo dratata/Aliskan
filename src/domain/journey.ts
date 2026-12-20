@@ -76,7 +76,7 @@ export function dayActivity(state: AppState, date: string, filter = "all") {
     })),
   ];
   return {
-    paused: isPlanPaused(state, date),
+    paused: isPlanPaused(state, date, filter === "all" ? undefined : filter),
     completed,
     items,
     reflection,

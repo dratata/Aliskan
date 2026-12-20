@@ -55,7 +55,7 @@ export function nextReminder(
         : stage === "before"
           ? `${task.title} için 5 dakika sonra küçük bir mola ayırabilirsin.`
           : `${task.title}: küçük bir adım için zaman ayırmak ister misin?`;
-    return { id: task.id, key, text };
+    return { id: task.id, habitId: task.habitId, key, text };
   }
   return null;
 }

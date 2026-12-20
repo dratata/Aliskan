@@ -7,6 +7,7 @@ import { localDate, shiftDate } from "../domain/dates";
 import { useLocalDay } from "../platform/day";
 import { HabitHistory } from "./HabitHistory";
 import { PersonalLog } from "./PersonalLog";
+import { PlanBreakControl } from "./PlanBreak";
 import { personalUnits, type PersonalHabit } from "../domain/types";
 
 const days = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
@@ -97,6 +98,7 @@ export function PersonalHabits() {
           {habit.active ? "Arşivle" : "Yeniden etkinleştir"}
         </Button>
       </div>
+      {habit.active && (!habit.endDate || habit.endDate >= today) && <PlanBreakControl habit={habit} />}
     </Card>
   );
   return (

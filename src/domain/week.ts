@@ -52,7 +52,9 @@ export function weekRows(state: AppState, date: string, asOf: string) {
       (row) =>
         row.active ||
         row.cells.some(
-          (cell) => cell.date <= asOf && cell.activity.hasActivity,
+          (cell) => cell.date <= asOf && (cell.activity.hasActivity ||
+            state.planBreaks.some(range => range.habitId === row.id &&
+              range.start <= cell.date && range.end >= cell.date)),
         ),
     );
 }

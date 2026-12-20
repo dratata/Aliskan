@@ -1,11 +1,12 @@
 import type {AppState,Proposal} from './types';
 import {localDate,shiftDate} from './dates';
+import { isPlanPaused } from "./breaks";
 export function studyPlan(target:number):number[]{target=Math.max(2,Math.min(120,Math.round(target)));if(target<=30){const result=[];while(target>0){const t=Math.min(10,target);result.push(t);target-=t}return result}if(target<=45){const result=[10,10,10];for(let i=0;target>30;i=(i+1)%3){const d=Math.min(5,target-30);result[i]+=d;target-=d}return result}const n=Math.ceil(target/25),base=Math.floor(target/n);return Array.from({length:n},(_,i)=>base+(i<target%n?1:0))}
 const nextStudy=(t:number)=>{if(t<30)return Math.min(30,t+10);if(t<45)return t+5;if(t<65)return 65;return Math.min(120,t+10)};
 export function proposeAdaptation(state: AppState): Proposal[] {
   const today = localDate(), previous = shiftDate(today, -1), proposals: Proposal[] = [];
   const day = new Date(today + "T12:00").getDay();
-  const planned = state.habits.filter(h => h.active && h.days.includes(day));
+  const planned = state.habits.filter(h => h.active && h.days.includes(day) && !isPlanPaused(state, today, h.id));
   const load = planned.reduce((sum, h) =>
     sum + (["study", "exerciseLunch", "exerciseEvening", "family"].includes(h.id) ? h.target : 0), 0);
   let raised = state.acceptedProposals.some(id => id.startsWith(today + ":"));

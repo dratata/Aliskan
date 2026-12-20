@@ -199,3 +199,10 @@
   background: var(--sage);
   color: var(--green);
 }
+
+.habit-break-control { margin: 8px 0 0; }
+.habit-break-control:not(.has-break) { padding: 0; border: 0; background: none; }
+.habit-break-control:not(.has-break) .button-row { margin: 0; }
+.habit-break-control .button-row { flex-wrap: wrap; }
+.habit-break-control .button { min-height: 44px; }
+.upcoming-details .scoped-breaks li { grid-template-columns: 1.5em minmax(0, 1fr); color: var(--green); }
